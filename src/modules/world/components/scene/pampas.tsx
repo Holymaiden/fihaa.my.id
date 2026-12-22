@@ -17,6 +17,7 @@ import { useEffectsEnabled } from '../../hooks/use-effects-enabled';
 import type { WorldPalette } from '../../hooks/use-world-palette';
 import { meadowSpots } from './meadow-life';
 import { fogUniforms, setUniforms } from './shader-utils';
+import { weatherMix } from './weather-mix';
 import { WIND_GLSL } from './wind';
 
 interface PampasProps {
@@ -198,7 +199,7 @@ const Pampas = ({ palette }: PampasProps) => {
   useFrame(({ clock }) => {
     setUniforms(material, {
       uTime: effects ? clock.elapsedTime : 0,
-      uWind: effects ? 1 : 0.4,
+      uWind: effects ? weatherMix.gust : 0.4,
     });
   });
 

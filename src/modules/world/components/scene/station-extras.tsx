@@ -3,6 +3,7 @@ import { SRGBColorSpace } from 'three';
 
 import type { WorldStationId } from '@/lib/content/types';
 
+import { CAMPFIRE_SPOT } from '../../config/props';
 import type { WorldPalette } from '../../hooks/use-world-palette';
 import Campfire from './campfire';
 import VaultMood from './vault-mood';
@@ -138,7 +139,7 @@ const StationExtras = ({ id, palette, counts }: StationExtrasProps) => {
     case 'experience':
       // A camp beside the travel journal.
       return (
-        <group position={[1.7, 0, 1.9]}>
+        <group position={CAMPFIRE_SPOT}>
           <Campfire palette={palette} />
         </group>
       );

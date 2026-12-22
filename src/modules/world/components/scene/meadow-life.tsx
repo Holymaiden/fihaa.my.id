@@ -22,6 +22,7 @@ import { VISUAL } from '../../config/visual';
 import { useEffectsEnabled } from '../../hooks/use-effects-enabled';
 import type { WorldPalette } from '../../hooks/use-world-palette';
 import { fogUniforms, setUniforms } from './shader-utils';
+import { weatherMix } from './weather-mix';
 import { WIND_GLSL } from './wind';
 
 interface MeadowLifeProps {
@@ -282,7 +283,10 @@ const MeadowLife = ({ palette }: MeadowLifeProps) => {
 
   useFrame(({ clock }) => {
     const time = effects ? clock.elapsedTime : 0;
-    setUniforms(flowerMaterial, { uTime: time, uWind: effects ? 1 : 0 });
+    setUniforms(flowerMaterial, {
+      uTime: time,
+      uWind: effects ? weatherMix.gust : 0,
+    });
     setUniforms(moteMaterial, { uTime: time });
   });
 

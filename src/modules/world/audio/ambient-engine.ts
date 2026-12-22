@@ -1,11 +1,14 @@
-// Fantasy music and nature sounds, made live with the Web Audio API (no
-// files to download, nothing to license). A slow pad plays a dreamy chord
-// loop, a harp-like voice picks notes over it, and wind, rain, birds or
-// crickets sit underneath. No three.js and no React here.
+// Folk music and nature sounds, made live with the Web Audio API (no files
+// to download, nothing to license). Waterfalls, the stream and the campfire
+// grow louder as the camera nears them; wind, rain, birds or crickets sit
+// underneath. No three.js and no React here.
 
 import type { RoarSound } from './dragon-roar';
 import { playRoar } from './dragon-roar';
+import { FolkMusic, STEP_SECONDS } from './folk-music';
 import { noiseBuffer } from './noise';
+import type { HeardSource } from './soundscape';
+import { soundscape } from './soundscape';
 
 export interface AmbientMood {
   night: boolean;
@@ -13,21 +16,16 @@ export interface AmbientMood {
   mist: number;
 }
 
-const midiToHz = (note: number) => 440 * 2 ** ((note - 69) / 12);
-
-// D major with a lydian lift: Dmaj9 – Bm9 – Gmaj7(#11) – Asus.
-const CHORDS = [
-  [50, 57, 64, 66, 69],
-  [47, 54, 61, 62, 66],
-  [43, 50, 59, 61, 66],
-  [45, 52, 59, 62, 64],
-];
-// Notes the harp picks from (D major pentatonic, two octaves).
-const MELODY = [74, 76, 78, 81, 83, 86, 88, 90, 93];
-
-const BEAT = 60 / 66;
-const BEATS_PER_CHORD = 8;
 const LOOKAHEAD = 1.2;
+const TICK_SECONDS = 0.25;
+
+interface NoiseLoop {
+  gain: GainNode;
+  pan: StereoPannerNode;
+}
+
+// Loudness of each source right beside it.
+const LEVELS = { fallsRumble: 0.42, fallsHiss: 1.1, stream: 0.7, fire: 0.3 };
 
 // A long, dark hall built from decaying noise.
 const reverbImpulse = (context: AudioContext) => {
@@ -48,11 +46,15 @@ export class AmbientEngine {
   private master: GainNode | null = null;
   private music: GainNode | null = null;
   private reverb: ConvolverNode | null = null;
-  private windGain: GainNode | null = null;
-  private rainGain: GainNode | null = null;
+  private song: FolkMusic | null = null;
+  private wind: NoiseLoop | null = null;
+  private rain: NoiseLoop | null = null;
+  private falls: { rumble: NoiseLoop; hiss: NoiseLoop } | null = null;
+  private stream: NoiseLoop | null = null;
+  private fire: NoiseLoop | null = null;
   private timer = 0;
-  private nextBeat = 0;
-  private beat = 0;
+  private nextStep = 0;
+  private step = 0;
   private mood: AmbientMood = { night: false, rain: 0, mist: 0 };
 
   // Must be called from a click or key press (browsers block audio
@@ -82,21 +84,35 @@ export class AmbientEngine {
     music.connect(master);
     music.connect(reverb);
     this.music = music;
+    this.song = new FolkMusic(context, music);
 
-    this.windGain = this.loopNoise({
+    this.wind = this.loopNoise({
       type: 'bandpass',
       frequency: 420,
       q: 0.7,
     });
-    this.rainGain = this.loopNoise({
+    this.rain = this.loopNoise({
       type: 'highpass',
       frequency: 900,
       q: 0.3,
     });
+    this.falls = {
+      rumble: this.loopNoise({ type: 'lowpass', frequency: 520, q: 0.4 }),
+      hiss: this.loopNoise({ type: 'highpass', frequency: 1500, q: 0.3 }),
+    };
+    this.stream = this.loopNoise({
+      type: 'bandpass',
+      frequency: 1050,
+      q: 1.1,
+    });
+    this.fire = this.loopNoise({ type: 'lowpass', frequency: 210, q: 0.5 });
     this.applyMood();
 
-    this.nextBeat = context.currentTime + 0.3;
-    this.timer = window.setInterval(() => this.schedule(), 250);
+    this.nextStep = context.currentTime + 0.3;
+    this.timer = window.setInterval(() => {
+      this.hearSurroundings();
+      this.schedule();
+    }, TICK_SECONDS * 1000);
     this.fade(1);
   }
 
@@ -115,7 +131,7 @@ export class AmbientEngine {
   }
 
   // Rushing air for a camera move: falling in pitch when diving onto the
-  // island, rising when flying back out. A shimmer of harp on top.
+  // island, rising when flying back out. A run on the lute on top.
   whoosh(kind: 'enter' | 'exit' | 'intro') {
     const context = this.context;
     if (!context || context.state !== 'running' || !this.master) {
@@ -149,9 +165,9 @@ export class AmbientEngine {
     source.start(now);
     source.stop(now + length);
     // Landing (or arriving): a rising arpeggio as the move settles.
-    const notes = kind === 'exit' ? [86, 81, 78, 74] : [74, 78, 81, 86, 90];
+    const notes = kind === 'exit' ? [86, 81, 77, 74] : [74, 77, 81, 86, 89];
     notes.forEach((note, index) =>
-      this.harp(midiToHz(note), now + length * 0.55 + index * 0.11),
+      this.song?.pluck(note, now + length * 0.55 + index * 0.11, 0.14),
     );
   }
 
@@ -162,8 +178,8 @@ export class AmbientEngine {
       return;
     }
     const now = context.currentTime;
-    [81, 86, 90, 93].forEach((note, index) =>
-      this.harp(midiToHz(note), now + index * 0.09),
+    [81, 86, 89, 93].forEach((note, index) =>
+      this.song?.pluck(note, now + index * 0.09, 0.16),
     );
   }
 
@@ -189,16 +205,58 @@ export class AmbientEngine {
   }
 
   private applyMood() {
-    const { context, windGain, rainGain, music } = this;
-    if (!context || !windGain || !rainGain || !music) {
+    const { context, rain: rainLoop, music } = this;
+    if (!context || !rainLoop || !music) {
       return;
     }
     const now = context.currentTime;
-    const { rain, mist, night } = this.mood;
-    windGain.gain.setTargetAtTime(0.05 + rain * 0.08 + mist * 0.03, now, 2);
-    rainGain.gain.setTargetAtTime(rain * 0.16, now, 2);
+    const { rain, night } = this.mood;
+    rainLoop.gain.gain.setTargetAtTime(rain * 0.16, now, 2);
     // Quieter, softer music at night and in the rain.
     music.gain.setTargetAtTime((night ? 0.38 : 0.5) * (1 - rain * 0.3), now, 2);
+  }
+
+  // Follows the camera: nearer sources are louder, and come from their own
+  // side. The wind swells with the gusts that bend the grass.
+  private hearSurroundings() {
+    const { context, wind, falls, stream, fire } = this;
+    if (!context || !wind || !falls || !stream || !fire) {
+      return;
+    }
+    const now = context.currentTime;
+    const set = (
+      loop: NoiseLoop,
+      { level, pan }: HeardSource,
+      loud: number,
+    ) => {
+      loop.gain.gain.setTargetAtTime(level * loud, now, 0.3);
+      loop.pan.pan.setTargetAtTime(pan, now, 0.3);
+    };
+    set(falls.rumble, soundscape.falls, LEVELS.fallsRumble);
+    // The hiss carries less far than the rumble.
+    set(
+      falls.hiss,
+      soundscape.falls,
+      LEVELS.fallsHiss * soundscape.falls.level,
+    );
+    set(stream, soundscape.stream, LEVELS.stream);
+    set(fire, soundscape.fire, LEVELS.fire);
+    const { rain, mist } = this.mood;
+    wind.gain.gain.setTargetAtTime(
+      (0.05 + rain * 0.08 + mist * 0.03) * soundscape.gust ** 2,
+      now,
+      0.6,
+    );
+
+    const { stream: water, fire: flames } = soundscape;
+    if (Math.random() < water.level * 0.9) {
+      this.plip(now + Math.random() * TICK_SECONDS, water);
+    }
+    for (let count = 0; count < 4; count++) {
+      if (Math.random() < flames.level * 0.5) {
+        this.crackle(now + Math.random() * TICK_SECONDS, flames);
+      }
+    }
   }
 
   private loopNoise({
@@ -209,7 +267,7 @@ export class AmbientEngine {
     type: BiquadFilterType;
     frequency: number;
     q: number;
-  }) {
+  }): NoiseLoop {
     const context = this.context as AudioContext;
     const source = context.createBufferSource();
     source.buffer = noiseBuffer(context, 6);
@@ -226,13 +284,16 @@ export class AmbientEngine {
     lfo.connect(depth).connect(filter.frequency);
     const gain = context.createGain();
     gain.gain.value = 0;
+    const pan = context.createStereoPanner();
     source
       .connect(filter)
       .connect(gain)
+      .connect(pan)
       .connect(this.master as GainNode);
-    source.start();
+    // Loops share a length; start apart so they never beat together.
+    source.start(0, Math.random() * 6);
     lfo.start();
-    return gain;
+    return { gain, pan };
   }
 
   private schedule() {
@@ -240,84 +301,76 @@ export class AmbientEngine {
     if (!context) {
       return;
     }
-    while (this.nextBeat < context.currentTime + LOOKAHEAD) {
-      this.playBeat(this.beat, this.nextBeat);
-      this.beat++;
-      this.nextBeat += BEAT;
+    // Back from a pause: carry on from now instead of catching up at once.
+    this.nextStep = Math.max(this.nextStep, context.currentTime);
+    while (this.nextStep < context.currentTime + LOOKAHEAD) {
+      this.song?.playStep(this.step, this.nextStep, this.mood.night);
+      this.playWildlife(this.nextStep);
+      this.step++;
+      this.nextStep += STEP_SECONDS;
     }
   }
 
-  private playBeat(beat: number, time: number) {
-    const chord = CHORDS[Math.floor(beat / BEATS_PER_CHORD) % CHORDS.length];
-    if (beat % BEATS_PER_CHORD === 0) {
-      chord.forEach((note, index) =>
-        this.pad(midiToHz(note), time + index * 0.08),
-      );
-    }
-    // A sparse harp line: not every beat, and gentler at night.
-    const chance = this.mood.night ? 0.35 : 0.55;
-    if (Math.random() < chance) {
-      const note = MELODY[Math.floor(Math.random() * MELODY.length)];
-      this.harp(midiToHz(note - (this.mood.night ? 12 : 0)), time);
-      if (Math.random() < 0.25) {
-        this.harp(midiToHz(note + 7), time + BEAT / 2);
-      }
-    }
-    // Birds by day, crickets by night (not in the rain).
-    if (this.mood.rain < 0.5 && Math.random() < 0.12) {
+  // Birds by day, crickets by night (not in the rain).
+  private playWildlife(time: number) {
+    if (this.mood.rain < 0.5 && Math.random() < 0.05) {
       if (this.mood.night) {
-        this.cricket(time + Math.random() * BEAT);
+        this.cricket(time + Math.random() * STEP_SECONDS);
       } else {
-        this.bird(time + Math.random() * BEAT);
+        this.bird(time + Math.random() * STEP_SECONDS);
       }
     }
   }
 
-  private pad(frequency: number, time: number) {
+  // A bubble in the stream: a tiny note sliding up.
+  private plip(time: number, { level, pan }: HeardSource) {
     const context = this.context as AudioContext;
-    const length = BEAT * BEATS_PER_CHORD + 2;
+    const bubble = context.createOscillator();
+    const pitch = 420 + Math.random() * 900;
+    bubble.frequency.setValueAtTime(pitch, time);
+    bubble.frequency.exponentialRampToValueAtTime(pitch * 1.7, time + 0.06);
     const gain = context.createGain();
     gain.gain.setValueAtTime(0, time);
-    gain.gain.linearRampToValueAtTime(0.045, time + 2.5);
-    gain.gain.setValueAtTime(0.045, time + length - 3);
-    gain.gain.linearRampToValueAtTime(0, time + length);
-    const filter = context.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.value = 1100;
-    filter.connect(gain).connect(this.music as GainNode);
-    for (const detune of [-7, 7]) {
-      const oscillator = context.createOscillator();
-      oscillator.type = detune < 0 ? 'triangle' : 'sine';
-      oscillator.frequency.value = frequency;
-      oscillator.detune.value = detune;
-      oscillator.connect(filter);
-      oscillator.start(time);
-      oscillator.stop(time + length);
-    }
+    gain.gain.linearRampToValueAtTime(level * 0.035, time + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.08);
+    const panner = context.createStereoPanner();
+    panner.pan.value = pan;
+    bubble
+      .connect(gain)
+      .connect(panner)
+      .connect(this.master as GainNode);
+    bubble.start(time);
+    bubble.stop(time + 0.09);
   }
 
-  private harp(frequency: number, time: number) {
+  // A twig snapping in the fire: a click of noise, some sharper than others.
+  private crackle(time: number, { level, pan }: HeardSource) {
     const context = this.context as AudioContext;
-    const gain = context.createGain();
-    gain.gain.setValueAtTime(0, time);
-    gain.gain.linearRampToValueAtTime(0.07, time + 0.01);
-    gain.gain.exponentialRampToValueAtTime(0.0001, time + 2.4);
-    gain.connect(this.music as GainNode);
-    const oscillator = context.createOscillator();
-    oscillator.type = 'triangle';
-    oscillator.frequency.value = frequency;
-    // A soft octave shimmer, like a celesta.
-    const shimmer = context.createOscillator();
-    shimmer.type = 'sine';
-    shimmer.frequency.value = frequency * 2;
-    const shimmerGain = context.createGain();
-    shimmerGain.gain.value = 0.25;
-    oscillator.connect(gain);
-    shimmer.connect(shimmerGain).connect(gain);
-    for (const source of [oscillator, shimmer]) {
-      source.start(time);
-      source.stop(time + 2.5);
+    const length = 0.006 + Math.random() * 0.02;
+    const snap = context.createBuffer(
+      1,
+      Math.ceil(length * context.sampleRate),
+      context.sampleRate,
+    );
+    const data = snap.getChannelData(0);
+    for (let index = 0; index < data.length; index++) {
+      data[index] = (Math.random() * 2 - 1) * (1 - index / data.length) ** 2;
     }
+    const source = context.createBufferSource();
+    source.buffer = snap;
+    const filter = context.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 1400 + Math.random() * 3200;
+    const gain = context.createGain();
+    gain.gain.value = level * (0.08 + Math.random() ** 3 * 0.5);
+    const panner = context.createStereoPanner();
+    panner.pan.value = pan;
+    source
+      .connect(filter)
+      .connect(gain)
+      .connect(panner)
+      .connect(this.master as GainNode);
+    source.start(time);
   }
 
   private bird(time: number) {

@@ -48,6 +48,9 @@ export const GUILD_PROPS: CorePlacement[] = [
   hex('flag_blue', [2.6, 0, 6.8], -0.3),
 ];
 
+// The campfire by the travel journal, in that station's frame.
+export const CAMPFIRE_SPOT: Vec3 = [1.7, 0, 1.9];
+
 export const STATION_PROPS: Record<SurfaceStationId, CorePlacement[]> = {
   projects: [
     hex('barrel', [1.9, 0, 0.6]),

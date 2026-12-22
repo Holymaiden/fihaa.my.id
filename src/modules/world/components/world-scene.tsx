@@ -40,6 +40,7 @@ import Rain from './scene/rain';
 import { LensRainClock } from './scene/rain-lens';
 import SceneWarmup from './scene/scene-warmup';
 import ShadowUpdater from './scene/shadow-updater';
+import SoundProbe from './scene/sound-probe';
 import type { StationCounts } from './scene/station-extras';
 import StationLabels from './scene/station-labels';
 import SunDisc from './scene/sun-disc';
@@ -190,6 +191,7 @@ const WorldScene = ({ content, onContextLost }: WorldSceneProps) => {
         />
         <WeatherDirector palette={palette} />
         <WindClock />
+        <SoundProbe />
         <TrailMap />
         <LensRainClock />
         {effects && <Rain palette={palette} narrow={quality.narrow} />}

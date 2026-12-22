@@ -17,7 +17,7 @@ interface WeatherDirectorProps {
 
 const { weather: config } = VISUAL;
 
-const GOALS: Record<Weather, typeof weatherMix> = {
+const GOALS: Record<Weather, Omit<typeof weatherMix, 'gust'>> = {
   clear: { rain: 0, mist: 0, overcast: 0 },
   rain: { rain: 1, mist: 0.15, overcast: 1 },
   mist: { rain: 0, mist: 1, overcast: 0.6 },
@@ -81,7 +81,7 @@ const WeatherDirector = ({ palette }: WeatherDirectorProps) => {
     const goal = GOALS[weather];
     const lambda = 4 / config.blendSeconds;
     let changing = false;
-    for (const key of Object.keys(goal) as (keyof typeof weatherMix)[]) {
+    for (const key of Object.keys(goal) as (keyof typeof goal)[]) {
       const value = MathUtils.damp(weatherMix[key], goal[key], lambda, delta);
       weatherMix[key] = Math.abs(value - goal[key]) < 1e-3 ? goal[key] : value;
       changing = changing || weatherMix[key] !== goal[key];

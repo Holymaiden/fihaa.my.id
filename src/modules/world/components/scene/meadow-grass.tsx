@@ -424,7 +424,7 @@ const MeadowGrass = ({ palette, density }: MeadowGrassProps) => {
     touch.strength = MathUtils.damp(touch.strength, touch.goal, 6, delta);
     setUniforms(material, {
       uTime: effects ? clock.elapsedTime : 0,
-      uWind: effects ? 1 + weatherMix.rain * 0.9 : 0.4,
+      uWind: effects ? (1 + weatherMix.rain * 0.9) * weatherMix.gust : 0.4,
       uSunScale: 0.8 * (1 - weatherMix.overcast * 0.6),
     });
   });
