@@ -20,6 +20,7 @@ const TOKENS = {
   rock: '--color-world-rock',
   rockDeep: '--color-world-rock-deep',
   boulder: '--color-world-boulder',
+  roof: '--color-world-roof',
   foliage: '--color-world-foliage',
   leaf: '--color-world-leaf',
   leafShade: '--color-world-leaf-shade',

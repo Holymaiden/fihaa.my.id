@@ -58,6 +58,8 @@
   --color-world-rock-deep: #43362f;
   /* Faceted low-poly boulders by the water, as in the reference. */
   --color-world-boulder: #3b3f47;
+  /* The castle's roofs, in the accent's hue. */
+  --color-world-roof: #1f7f86;
   --color-world-foliage: #51783a;
   /* Painted tree crowns (lit / shaded), and the hero (skills) tree. */
   --color-world-leaf: #7aa834;

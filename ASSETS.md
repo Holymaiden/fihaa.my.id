@@ -44,7 +44,7 @@ Aturan file ini:
 
 | Model | Pembuat | Lisensi | Atribusi | Status |
 |---|---|---|---|---|
-| "Fantastic castle" | lepkarepka | CC BY 4.0 | **Wajib** (panel kredit) | Dipakai: kastil utama, menggantikan `building_castle_blue` |
+| "Fantastic castle" | lepkarepka | CC BY 4.0 | **Wajib** (panel kredit) | Dipakai: kastil utama, menggantikan `building_castle_blue`; warna atap diubah menjadi teal |
 | "3 medieval towers" | KattyLi | CC BY 4.0 | **Wajib** | Dipakai: dua menara, menggantikan `building_tower_A_blue` |
 | "The Drunk Troll" Tavern | mrrobot | CC BY 4.0 | **Wajib** | Dipakai: tavern Contact, menggantikan `building_tavern_blue` |
 | "European Dragon" | Regina Cachoa (Nonexistent 101) | CC BY 4.0 | **Wajib** | Dipakai (2026-12-22): naga penjaga hidden vault, warna diubah menjadi merah |

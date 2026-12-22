@@ -9,6 +9,7 @@ import { RepeatWrapping, SRGBColorSpace } from 'three';
 import { useKit } from '../../assets/use-kit';
 import { MATERIAL_RECOLOR } from '../../config/visual';
 import type { WorldPalette } from '../../hooks/use-world-palette';
+import { CASTLE_MATERIALS, paintRoof, roofColor } from './castle-roof';
 import { addSway } from './foliage-sway';
 import { crownColors } from './tree-crown';
 
@@ -71,6 +72,9 @@ const KitRecolor = ({ palette }: KitRecolorProps) => {
           standard.flatShading = true;
           standard.needsUpdate = true;
         }
+        if (CASTLE_MATERIALS.includes(material.name)) {
+          paintRoof(material);
+        }
         if (
           material.name.startsWith('Bark_') &&
           standard.isMeshStandardMaterial
@@ -96,6 +100,7 @@ const KitRecolor = ({ palette }: KitRecolorProps) => {
         }
       }
     });
+    roofColor.value.set(palette.roof);
     crownColors.leaf.light.set(palette.leaf);
     crownColors.leaf.shade.set(palette.leafShade);
     crownColors.hero.light.set(palette.heroLeaf);
