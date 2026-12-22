@@ -5,6 +5,7 @@ import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import type { InstancedMesh, MeshStandardMaterial } from 'three';
 import {
+  MathUtils,
   Object3D,
   RepeatWrapping,
   SphereGeometry,
@@ -12,8 +13,10 @@ import {
   Vector3,
 } from 'three';
 
+import type { StreamShape } from '../../config/island';
 import {
   FALL_LANDING as LANDING,
+  islandEdge,
   islandHeight,
   POND,
   POND_LEVEL,
@@ -47,22 +50,58 @@ const FALL_REACH = 0.7;
 const FALL_HALF = 0.75;
 const FALL_SPREAD = 0.25;
 const FOOT_HALF = FALL_HALF * (1 + FALL_SPREAD);
+// How far behind the lip the sheet begins.
+const FALL_INSET = 0.03;
+
+// The islet's own stream: straight from the pond to the lip, opening into
+// a broad mouth as wide as the fall, so the curtain has a river behind it
+// (islet units, like everything carved into its ground).
+const MOUTH_HALF = FALL_HALF / SCALE;
+const ISLET_STREAM: StreamShape = {
+  path: STREAM_PATH.map((_, index, { length }) => {
+    const t = index / (length - 1);
+    return [
+      MathUtils.lerp(STREAM.start[0], STREAM.end[0], t),
+      MathUtils.lerp(STREAM.start[1], STREAM.end[1], t),
+    ];
+  }),
+  halfWidth: (t) =>
+    MathUtils.lerp(
+      STREAM.halfWidth * 2,
+      MOUTH_HALF,
+      MathUtils.smoothstep(t, 0.2, 0.8),
+    ),
+};
+// The rim runs straight across the mouth, so the water leaves it all along
+// the lip at once.
+const isletEdge = (angle: number) => {
+  const offset = Math.atan2(
+    Math.sin(angle - POND.angle),
+    Math.cos(angle - POND.angle),
+  );
+  const straight = islandEdge(POND.angle) / Math.max(Math.cos(offset), 0.5);
+  return MathUtils.lerp(
+    straight,
+    islandEdge(angle),
+    MathUtils.smoothstep(Math.abs(offset), 0.26, 0.55),
+  );
+};
 
 // The islet turns so its stream (and fall) faces out the same way as the
 // pond, towards a visitor looking at it.
-const [lipX, lipZ] = STREAM_PATH.at(-1) ?? STREAM.end;
-const [prevX, prevZ] = STREAM_PATH.at(-3) ?? STREAM.start;
+const [lipX, lipZ] = STREAM.end;
+const [headX, headZ] = STREAM.start;
 const TURN = -Math.atan2(lipX, lipZ) + POND.angle;
 const UP = new Vector3(0, 1, 0);
 const turned = (x: number, y: number, z: number) =>
   new Vector3(x, y, z).multiplyScalar(SCALE).applyAxisAngle(UP, TURN);
 const LIP = turned(lipX, STREAM.endLevel, lipZ);
-const FLOW = turned(lipX - prevX, 0, lipZ - prevZ).normalize();
+const FLOW = turned(lipX - headX, 0, lipZ - headZ).normalize();
 // Islet origin, so its lip hangs over the landing spot.
 const ORIGIN = new Vector3(
-  LANDING[0] - FLOW.x * (FALL_REACH - 0.25) - LIP.x,
+  LANDING[0] - FLOW.x * (FALL_REACH - FALL_INSET) - LIP.x,
   POND_LEVEL + LIP_HEIGHT - LIP.y,
-  LANDING[1] - FLOW.z * (FALL_REACH - 0.25) - LIP.z,
+  LANDING[1] - FLOW.z * (FALL_REACH - FALL_INSET) - LIP.z,
 );
 const LIP_WORLD = ORIGIN.clone().add(LIP);
 
@@ -94,18 +133,22 @@ const PLANTS = (
   ] as const
 ).map(([model, [x, z], scale]) => ({
   model,
-  position: [x * SCALE, islandHeight(x, z) * SCALE, z * SCALE] as [
-    number,
-    number,
-    number,
-  ],
+  position: [
+    x * SCALE,
+    islandHeight(x, z, ISLET_STREAM) * SCALE,
+    z * SCALE,
+  ] as [number, number, number],
   scale,
 }));
 
 // The islet's own pond and stream, and the fall down to the pond.
 const buildIsletWater = () => ({
-  pond: buildPond(),
-  stream: buildStream(),
+  pond: buildPond(SCALE),
+  stream: buildStream({
+    stream: ISLET_STREAM,
+    lipHalf: MOUTH_HALF,
+    scale: SCALE,
+  }),
   fall: buildFallSheet({
     start: [LIP_WORLD.x, LIP_WORLD.y + 0.02, LIP_WORLD.z],
     direction: [FLOW.x, FLOW.z],
@@ -113,6 +156,7 @@ const buildIsletWater = () => ({
     reach: FALL_REACH,
     drop: LIP_HEIGHT,
     spread: FALL_SPREAD,
+    inset: FALL_INSET,
   }),
   fallBack: buildFallSheet({
     start: [LIP_WORLD.x, LIP_WORLD.y + 0.02, LIP_WORLD.z],
@@ -121,6 +165,7 @@ const buildIsletWater = () => ({
     reach: FALL_REACH,
     drop: LIP_HEIGHT,
     spread: FALL_SPREAD,
+    inset: FALL_INSET,
     back: 0.06,
   }),
 });
@@ -133,16 +178,10 @@ const FloatingIslet = ({ palette }: FloatingIsletProps) => {
 
   const ground = useMemo(
     () =>
-      buildIslandGeometry({
-        grassLight,
-        grass,
-        sand,
-        cliff,
-        rock,
-        rockDeep,
-        path,
-        waterDeep,
-      }),
+      buildIslandGeometry(
+        { grassLight, grass, sand, cliff, rock, rockDeep, path, waterDeep },
+        { stream: ISLET_STREAM, edge: isletEdge },
+      ),
     [grassLight, grass, sand, cliff, rock, rockDeep, path, waterDeep],
   );
   useEffect(() => () => ground.dispose(), [ground]);
@@ -232,7 +271,7 @@ const FloatingIslet = ({ palette }: FloatingIsletProps) => {
           <mesh
             geometry={water.stream}
             material={materials.surface}
-            renderOrder={1}
+            renderOrder={2}
           />
         </group>
         {PLANTS.map(({ model, position, scale }) => (

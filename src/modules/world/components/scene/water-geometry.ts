@@ -1,5 +1,6 @@
 import { BufferGeometry, Float32BufferAttribute } from 'three';
 
+import type { StreamShape } from '../../config/island';
 import {
   islandHeight,
   POND,
@@ -20,6 +21,13 @@ const BANK_OVERLAP = 0.25;
 // How much wider the fall is than the stream at the lip (it fans out).
 const FALL_FAN = 1.3;
 const ACROSS = [-1, -0.5, 0, 0.5, 1];
+// How fast surface patterns ride along, in metres per second: one pace for
+// a whole mesh. Where the current is quicker, `aAlong` is stretched
+// instead; scaling time by a speed that varies along the stream shears the
+// pattern more every second until it runs upstream.
+const POOL_PACE = 0.25;
+const STREAM_PACE = 0.6;
+const currentPace = (speed: number) => 0.2 + speed * 0.45;
 
 const geometryOf = (
   positions: number[],
@@ -42,6 +50,7 @@ export const buildPool = ({
   level,
   drift: [dx, dz] = [0, 0],
   depthAt = () => 0.4,
+  scale = 1,
 }: {
   center: [number, number];
   radius: number;
@@ -49,6 +58,8 @@ export const buildPool = ({
   drift?: [number, number];
   // Water depth over the bed at a point (for its colour and clarity).
   depthAt?: (x: number, z: number) => number;
+  // Size the mesh is drawn at, so its patterns stay in real metres.
+  scale?: number;
 }) => {
   const rings = 10;
   const segments = 56;
@@ -63,6 +74,7 @@ export const buildPool = ({
   const depth: number[] = [];
   const across: number[] = [];
   const along: number[] = [];
+  const pace: number[] = [];
   const indices: number[] = [];
   for (let ring = 0; ring <= rings; ring++) {
     const share = ring / rings;
@@ -75,8 +87,9 @@ export const buildPool = ({
       flow.push(-z * 0.04 + dx, x * 0.04 + dz);
       shore.push(share);
       rapids.push(0);
-      across.push(x * az - z * ax);
-      along.push(x * ax + z * az);
+      across.push((x * az - z * ax) * scale);
+      along.push((x * ax + z * az) * scale);
+      pace.push(POOL_PACE);
     }
   }
   for (let ring = 0; ring < rings; ring++) {
@@ -96,12 +109,14 @@ export const buildPool = ({
     aDepth: [depth, 1],
     aAcross: [across, 1],
     aAlong: [along, 1],
+    aPace: [pace, 1],
   });
 };
 
 // The pond, pulled gently towards the stream.
-export const buildPond = () =>
+export const buildPond = (scale = 1) =>
   buildPool({
+    scale,
     center: POND_CENTER,
     radius: POND.radius + BANK_OVERLAP,
     level: POND_LEVEL,
@@ -111,7 +126,17 @@ export const buildPond = () =>
 
 // A ribbon along the meandering stream, from just inside the pond to past
 // the rim. The current speeds up and breaks into rapids near the lip.
-export const buildStream = () => {
+export const buildStream = ({
+  stream = { path: STREAM_PATH, halfWidth: streamHalfWidth },
+  lipHalf = streamHalfWidth(1) * FALL_FAN,
+  scale = 1,
+}: {
+  stream?: StreamShape;
+  // Half width of the last row: the top of the fall it feeds.
+  lipHalf?: number;
+  // As in buildPool.
+  scale?: number;
+} = {}) => {
   const positions: number[] = [];
   const flow: number[] = [];
   const shore: number[] = [];
@@ -119,18 +144,22 @@ export const buildStream = () => {
   const depth: number[] = [];
   const across: number[] = [];
   const along: number[] = [];
+  const pace: number[] = [];
   const indices: number[] = [];
-  const last = STREAM_PATH.length - 1;
+  const { path, halfWidth } = stream;
+  const last = path.length - 1;
   let rows = 0;
   let travelled = 0;
-  STREAM_PATH.forEach(([x, z], index) => {
-    if (index > 0) {
-      const [bx, bz] = STREAM_PATH[index - 1];
-      travelled += Math.hypot(x - bx, z - bz);
-    }
+  path.forEach(([x, z], index) => {
     const t = index / last;
-    const [px, pz] = STREAM_PATH[Math.max(index - 1, 0)];
-    const [nx, nz] = STREAM_PATH[Math.min(index + 1, last)];
+    const speed = 0.35 + 1.6 * t * t;
+    if (index > 0) {
+      const [bx, bz] = path[index - 1];
+      travelled +=
+        (Math.hypot(x - bx, z - bz) * scale * STREAM_PACE) / currentPace(speed);
+    }
+    const [px, pz] = path[Math.max(index - 1, 0)];
+    const [nx, nz] = path[Math.min(index + 1, last)];
     const length = Math.hypot(nx - px, nz - pz) || 1;
     const dirX = (nx - px) / length;
     const dirZ = (nz - pz) / length;
@@ -144,21 +173,19 @@ export const buildStream = () => {
     // The last row matches the top of the fall and dips into it, so the
     // water rolls over the lip instead of ending in a flat shelf.
     const lip = index === last;
-    const half = lip
-      ? streamHalfWidth(1) * FALL_FAN
-      : streamHalfWidth(t) + BANK_OVERLAP;
-    const speed = 0.35 + 1.6 * t * t;
+    const half = lip ? lipHalf : halfWidth(t) + BANK_OVERLAP;
     const y = streamLevel(t) + (lip ? -0.08 : 0.03);
     for (const side of ACROSS) {
       const edgeX = x - dirZ * half * side;
       const edgeZ = z + dirX * half * side;
       positions.push(edgeX, y, edgeZ);
-      depth.push(Math.max(y - islandHeight(edgeX, edgeZ), 0));
+      depth.push(Math.max(y - islandHeight(edgeX, edgeZ, stream), 0));
       flow.push(dirX * speed, dirZ * speed);
       shore.push(Math.abs(side));
       rapids.push(Math.max(0, (t - 0.72) / 0.28));
-      across.push(half * side);
+      across.push(half * side * scale);
       along.push(travelled);
+      pace.push(STREAM_PACE);
     }
     rows++;
   });
@@ -179,6 +206,7 @@ export const buildStream = () => {
     aRapids: [rapids, 1],
     aAcross: [across, 1],
     aAlong: [along, 1],
+    aPace: [pace, 1],
     aDepth: [depth, 1],
   });
 };
@@ -195,6 +223,7 @@ export const buildFallSheet = ({
   drop,
   spread,
   back = 0,
+  inset = 0.25,
 }: {
   start: [number, number, number];
   direction: [number, number];
@@ -203,6 +232,8 @@ export const buildFallSheet = ({
   drop: number;
   spread: number;
   back?: number;
+  // How far behind `start` the sheet begins, so the water overlaps it.
+  inset?: number;
 }) => {
   const steps = 60;
   const columns = 8;
@@ -212,7 +243,7 @@ export const buildFallSheet = ({
   for (let step = 0; step <= steps; step++) {
     const t = step / steps;
     // Water keeps its speed over the lip, then gravity takes over.
-    const out = reach * Math.sqrt(t) - back - 0.25;
+    const out = reach * Math.sqrt(t) - back - inset;
     const y = sy - drop * (t * t * 0.45 + t * 0.55) - back * 0.3;
     const half = topHalf * (1 + t * spread);
     for (let column = 0; column <= columns; column++) {

@@ -205,7 +205,8 @@ const IslandWater = ({ palette }: IslandWaterProps) => {
         geometry={geometries.stream}
         material={materials.stream}
         onClick={handleClick}
-        renderOrder={1}
+        // Over the pond, whose foam rim would otherwise cross the outlet.
+        renderOrder={2}
       />
       <mesh geometry={geometries.fallBack} material={materials.fallBack} />
       <mesh geometry={geometries.fall} material={materials.fall} />

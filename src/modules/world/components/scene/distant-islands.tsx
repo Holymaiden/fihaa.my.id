@@ -43,7 +43,7 @@ const DistantIslands = ({ palette }: DistantIslandsProps) => {
           path: grass,
           waterDeep: grass,
         },
-        0.25,
+        { detail: 0.25 },
       ),
     // No paths or ponds out there: both are painted as grass.
     [grassLight, grass, sand, cliff, rock, rockDeep],

@@ -157,15 +157,30 @@ export const STREAM_PATH = buildStreamPath();
 export const streamHalfWidth = (t: number): number =>
   STREAM.halfWidth * (0.85 + 0.2 * Math.sin(t * 9 + 1) + 0.25 * t * t);
 
+// A stream's course and its half width along it (`t` as above).
+export interface StreamShape {
+  path: [number, number][];
+  halfWidth: (t: number) => number;
+}
+
+const MAIN_STREAM: StreamShape = {
+  path: STREAM_PATH,
+  halfWidth: streamHalfWidth,
+};
+
 // Distance from (x, z) to the stream's centre line, and how far along it.
-export const toStream = (x: number, z: number) => {
+export const toStream = (
+  x: number,
+  z: number,
+  { path }: StreamShape = MAIN_STREAM,
+) => {
   let best = { distance: Infinity, t: 0 };
-  for (let index = 0; index < STREAM_PATH.length - 1; index++) {
-    const hit = toSegment([x, z], STREAM_PATH[index], STREAM_PATH[index + 1]);
+  for (let index = 0; index < path.length - 1; index++) {
+    const hit = toSegment([x, z], path[index], path[index + 1]);
     if (hit.distance < best.distance) {
       best = {
         distance: hit.distance,
-        t: (index + hit.t) / (STREAM_PATH.length - 1),
+        t: (index + hit.t) / (path.length - 1),
       };
     }
   }
@@ -177,22 +192,29 @@ export const streamLevel = (t: number): number =>
   POND_LEVEL + (STREAM.endLevel - POND_LEVEL) * t ** 1.6;
 
 // How much (0..1) a point is water: pond or stream.
-export const waterMask = (x: number, z: number): number => {
+export const waterMask = (
+  x: number,
+  z: number,
+  stream: StreamShape = MAIN_STREAM,
+): number => {
   const pond = smoothstep(
     POND.radius + 0.2,
     POND.radius - 0.4,
     Math.hypot(x - POND_CENTER[0], z - POND_CENTER[1]),
   );
-  const { distance, t } = toStream(x, z);
-  const half = streamHalfWidth(t);
-  const stream = smoothstep(half + 0.15, half - 0.3, distance);
-  return Math.max(pond, stream);
+  const { distance, t } = toStream(x, z, stream);
+  const half = stream.halfWidth(t);
+  return Math.max(pond, smoothstep(half + 0.15, half - 0.3, distance));
 };
 
 // Height of the top surface at (x, z); flattens out towards the rim, with
 // the pond bowl and the stream bed carved in.
-export const islandHeight = (x: number, z: number): number => {
-  let height = baseHeight(x, z) + relief(x, z);
+export const islandHeight = (
+  x: number,
+  z: number,
+  stream: StreamShape = MAIN_STREAM,
+): number => {
+  let height = baseHeight(x, z) + relief(x, z, stream);
   const pondDistance = Math.hypot(x - POND_CENTER[0], z - POND_CENTER[1]);
   const pondShare = smoothstep(
     POND.radius + 1.1,
@@ -205,11 +227,11 @@ export const islandHeight = (x: number, z: number): number => {
       POND.depth * Math.max(1 - (pondDistance / POND.radius) ** 2, 0.15);
     height += (Math.min(bed, height) - height) * pondShare;
   }
-  const stream = toStream(x, z);
-  const half = streamHalfWidth(stream.t);
-  const streamShare = smoothstep(half + 0.8, half - 0.15, stream.distance);
-  if (streamShare > 0 && stream.t > 0) {
-    const bed = streamLevel(stream.t) - 0.25;
+  const { distance, t } = toStream(x, z, stream);
+  const half = stream.halfWidth(t);
+  const streamShare = smoothstep(half + 0.8, half - 0.15, distance);
+  if (streamShare > 0 && t > 0) {
+    const bed = streamLevel(t) - 0.25;
     height += (Math.min(bed, height) - height) * streamShare;
   }
   return height;
@@ -338,7 +360,7 @@ const hillNoise = (x: number, z: number): number => {
 // Share (0..1) of the relief allowed at (x, z): none under the castle, at
 // the stations, on the paths or by the water, so everything that stands
 // there stays level, and it fades out at the rim so the top meets the rock.
-const reliefShare = (x: number, z: number): number => {
+const reliefShare = (x: number, z: number, stream: StreamShape): number => {
   const share = Math.hypot(x, z) / ISLAND.radius;
   let calm = smoothstep(7.8, 5.6, Math.hypot(x, z));
   for (const id of STATION_ORDER) {
@@ -347,17 +369,19 @@ const reliefShare = (x: number, z: number): number => {
   }
   calm = Math.max(calm, smoothstep(2.2, 0.6, pathDistance(x, z)));
   const pond = Math.hypot(x - POND_CENTER[0], z - POND_CENTER[1]) - POND.radius;
-  const { distance, t } = toStream(x, z);
+  const { distance, t } = toStream(x, z, stream);
   calm = Math.max(
     calm,
     smoothstep(2.6, 0.8, pond),
-    smoothstep(2.4, 0.8, distance - streamHalfWidth(t)),
+    smoothstep(2.4, 0.8, distance - stream.halfWidth(t)),
   );
   return (1 - calm) * smoothstep(1, 0.88, share);
 };
 
-const relief = (x: number, z: number): number =>
-  Math.max(hillNoise(x, z), 0) * ISLAND.reliefHeight * reliefShare(x, z);
+const relief = (x: number, z: number, stream: StreamShape): number =>
+  Math.max(hillNoise(x, z), 0) *
+  ISLAND.reliefHeight *
+  reliefShare(x, z, stream);
 
 // The hidden vault is a ledge on the rock under the island, on the back
 // side (between the journal and the mailbox), so the first view hides it.

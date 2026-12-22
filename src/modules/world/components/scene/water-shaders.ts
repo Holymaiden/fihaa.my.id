@@ -22,7 +22,9 @@ export const NOISE_GLSL = /* glsl */ `
 // times speed (island frame), aShore = 0 mid-water .. 1 at the bank,
 // aRapids = how broken the water is (rises towards the lip), aDepth =
 // water depth over the bed, aAcross / aAlong = metres across and along the
-// current (on pools, plain offsets from the centre).
+// current (on pools, plain offsets from the centre; along streams, stretched
+// where the current is quicker), aPace = how fast patterns ride along it
+// (the same all over a mesh, see water-geometry.ts).
 export const surfaceVertex = /* glsl */ `
   attribute vec2 aFlow;
   attribute float aShore;
@@ -30,12 +32,14 @@ export const surfaceVertex = /* glsl */ `
   attribute float aDepth;
   attribute float aAcross;
   attribute float aAlong;
+  attribute float aPace;
   varying vec2 vFlow;
   varying float vShore;
   varying float vRapids;
   varying float vDepth;
   varying float vAcross;
   varying float vAlong;
+  varying float vPace;
   varying vec3 vIsland;
   varying vec3 vWorld;
   #include <fog_pars_vertex>
@@ -46,6 +50,7 @@ export const surfaceVertex = /* glsl */ `
     vDepth = aDepth;
     vAcross = aAcross;
     vAlong = aAlong;
+    vPace = aPace;
     vIsland = position;
     vec4 world = modelMatrix * vec4(position, 1.0);
     vWorld = world.xyz;
@@ -77,6 +82,7 @@ export const surfaceFragment = /* glsl */ `
   varying float vDepth;
   varying float vAcross;
   varying float vAlong;
+  varying float vPace;
   varying vec3 vIsland;
   varying vec3 vWorld;
   #include <fog_pars_fragment>
@@ -119,11 +125,10 @@ export const surfaceFragment = /* glsl */ `
 
   void main() {
     float speed = length(vFlow);
-    // Flow space (metres across and along the current), stretched along it
-    // and carried downstream.
+    // Flow space (metres across and along the current), and the same carried
+    // downstream.
     vec2 p = vec2(vAcross, vAlong);
-    vec2 drift = vec2(0.0, uTime * (0.06 + speed * 0.9));
-    vec2 flowP = vec2(p.x, p.y * (1.0 - min(speed, 0.6) * 0.6)) - drift;
+    vec2 flowP = p - vec2(0.0, uTime * vPace);
 
     // Colour by depth, in the same two tones as the falls: pale blue over
     // the shallows, the falls' deeper blue (and a little darker) further in.
@@ -149,7 +154,7 @@ export const surfaceFragment = /* glsl */ `
 
     // Sun sparkles: tiny cells that catch the light now and then.
     // In flow space, so the glints ride downstream with the current.
-    vec2 glitter = voronoi((p - drift) * 3.0, uTime * 1.5);
+    vec2 glitter = voronoi(flowP * 3.0, uTime * 1.5);
     float sparkle = 1.0 - crisp(0.1, glitter.x);
     float facing = max(dot(reflect(-viewDir, vec3(0.0, 1.0, 0.0)), uSunDirection), 0.0);
     color += uSun * sparkle * pow(facing, 6.0) * (1.6 - run);
@@ -159,13 +164,12 @@ export const surfaceFragment = /* glsl */ `
     float wobble = (waterNoise(flowP * 3.0) - 0.5) * 0.12;
     float shoreLine = crisp(0.86, vShore + wobble);
     // The falls' sharp white chips, a little longer along the current and
-    // carried downstream; few on calm water. Kept well under a chip's
-    // length per frame, or they strobe and seem to run upstream.
-    float chipSpeed = 0.2 + speed * 0.45;
-    float flecks = crisp(0.81, waterNoise(vec2(p.x * 27.0, p.y * 4.0 - uTime * chipSpeed * 4.0)))
+    // carried downstream; few on calm water. The pace stays well under a
+    // chip's length per frame, or they strobe and seem to run upstream.
+    float flecks = crisp(0.81, waterNoise(flowP * vec2(27.0, 4.0)))
       * (0.3 + run * 0.7);
     // Rapids: a few longer white streaks breaking up towards the lip.
-    float rapids = crisp(0.72, waterNoise(flowP * vec2(14.0, 0.9))) * vRapids;
+    float rapids = crisp(0.72, waterNoise(flowP * vec2(14.0, 0.8))) * vRapids;
     // Where a fall lands: churned white water, streaks spreading outwards.
     vec2 fromFall = vIsland.xz - uLanding.xy;
     float landing = length(fromFall) / max(uLanding.z, 1e-3);

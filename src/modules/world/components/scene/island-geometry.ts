@@ -1,5 +1,6 @@
 import { BufferGeometry, Color, Float32BufferAttribute } from 'three';
 
+import type { StreamShape } from '../../config/island';
 import {
   ISLAND,
   islandEdge,
@@ -73,7 +74,15 @@ const surfaceColor = (
     x,
     z,
     slope,
-  }: { share: number; height: number; x: number; z: number; slope: number },
+    stream,
+  }: {
+    share: number;
+    height: number;
+    x: number;
+    z: number;
+    slope: number;
+    stream?: StreamShape;
+  },
   colors: ColorSet,
   { color: out, splat }: { color: Color; splat: Splat },
 ) => {
@@ -92,7 +101,7 @@ const surfaceColor = (
   out.lerp(colors.sand, sand);
   const rock = smoothstep(ROCK_SLOPE[0], ROCK_SLOPE[1], slope);
   out.lerp(colors.cliff, rock * 0.85);
-  const water = waterMask(x, z);
+  const water = waterMask(x, z, stream);
   out.lerp(colors.waterDeep, water * 0.85);
   // Same order as the colour blends above: each layer covers the ones
   // before it.
@@ -107,13 +116,21 @@ const surfaceColor = (
   return out;
 };
 
+interface IslandShape {
+  detail?: number;
+  stream?: StreamShape;
+  // Outline: radius share at an angle.
+  edge?: (angle: number) => number;
+}
+
 // One smooth mesh: a disc of rings for the top, then rings of rock going
 // down to a point. Vertex colours carry the palette; the `splat` attribute
 // says which ground texture shows where. `detail` (0..1] thins the mesh
-// for far or small copies (distant islands, the floating islet).
+// for far or small copies (distant islands, the floating islet), and
+// `stream` / `edge` give it another stream and outline (the islet's).
 export const buildIslandGeometry = (
   palette: TerrainColors,
-  detail = 1,
+  { detail = 1, stream, edge = islandEdge }: IslandShape = {},
 ): BufferGeometry => {
   const rings = Math.max(8, Math.round(ISLAND.rings * detail));
   const segments = Math.max(24, Math.round(ISLAND.segments * detail));
@@ -135,10 +152,10 @@ export const buildIslandGeometry = (
     const share = ring / rings;
     for (let step = 0; step < segments; step++) {
       const angle = (step / segments) * Math.PI * 2;
-      const distance = radius * islandEdge(angle) * share;
+      const distance = radius * edge(angle) * share;
       const x = Math.sin(angle) * distance;
       const z = Math.cos(angle) * distance;
-      positions.push(x, islandHeight(x, z), z);
+      positions.push(x, islandHeight(x, z, stream), z);
     }
   }
 
@@ -148,7 +165,7 @@ export const buildIslandGeometry = (
       const angle = (step / segments) * Math.PI * 2;
       const distance =
         radius *
-        islandEdge(angle) *
+        edge(angle) *
         undersideShare(depthShare) *
         (1 + 0.06 * Math.sin(angle * 9 + ring * 0.7)) *
         // Craggy rock: knobs and hollows that grow towards the bottom.
@@ -217,6 +234,7 @@ export const buildIslandGeometry = (
         x,
         z,
         slope: 1 - normals.getY(index),
+        stream,
       },
       colors,
       { color, splat },
