@@ -18,36 +18,42 @@ import { windUniforms } from './foliage-sway';
 import { fogUniforms } from './shader-utils';
 import { WIND_GLSL } from './wind';
 
-// Tree crowns drawn as painted leaf clumps: cards scattered over the kit
+// Tree crowns and bushes drawn as painted leaf clumps: cards scattered over the kit
 // model's own leaf surface, each turned to face the camera and painted
 // with one hand-drawn clump of leaves (dark-edged leaves, lighter on top).
 // They are shaded as a round crown (lit side towards the sun, darker low
 // down) in the palette's leaf colours, and sway with the shared wind. The
 // model's own leaf cards stay only to cast the crown's shadow.
 
-// Models whose leaves become clumps; the hero tree gets its own colours.
-export const CROWN_MODELS = new Set([
-  'CommonTree_1',
-  'CommonTree_2',
-  'CommonTree_3',
-  'CommonTree_4',
-  'TwistedTree_1',
-]);
-const HERO_MODELS = new Set(['TwistedTree_1']);
+// Models whose leaves become clumps, and the colours each one wears.
+const CROWN_TINTS = {
+  CommonTree_1: 'leaf',
+  CommonTree_2: 'leaf',
+  CommonTree_3: 'leaf',
+  CommonTree_4: 'leaf',
+  TwistedTree_1: 'hero',
+  Bush_Common: 'goldBush',
+  Bush_Common_Flowers: 'whiteBush',
+} as const;
+type CrownModel = keyof typeof CROWN_TINTS;
 
+export const isCrownModel = (model: string): model is CrownModel =>
+  model in CROWN_TINTS;
 export const isCrownLeaves = (model: string, materialName: string) =>
-  CROWN_MODELS.has(model) && materialName.startsWith('Leaves_');
+  isCrownModel(model) &&
+  (materialName.startsWith('Leaves_') || materialName === 'Flowers');
 
-const CARDS = 420;
+const TREE_CARDS = 420;
+const BUSH_CARDS = 140;
 // Card half-size as a share of the crown's radius.
 const CARD_SIZE = 0.34;
 
 // Leaf colours, set from the palette by KitRecolor.
 export const crownColors = {
-  uLight: { value: new Color() },
-  uShade: { value: new Color() },
-  uHeroLight: { value: new Color() },
-  uHeroShade: { value: new Color() },
+  leaf: { light: new Color(), shade: new Color() },
+  hero: { light: new Color(), shade: new Color() },
+  goldBush: { light: new Color(), shade: new Color() },
+  whiteBush: { light: new Color(), shade: new Color() },
 };
 
 // One clump of leaves, drawn once: red is the paint's brightness (dark
@@ -185,7 +191,7 @@ const fragmentShader = /* glsl */ `
 
 const SUN_DIRECTION = new Vector3(...VISUAL.sky.sunDirection).normalize();
 
-const crownMaterial = (hero: boolean) =>
+const crownMaterial = ({ light, shade }: { light: Color; shade: Color }) =>
   new ShaderMaterial({
     vertexShader,
     fragmentShader,
@@ -196,17 +202,17 @@ const crownMaterial = (hero: boolean) =>
       uWind: windUniforms.uWind,
       uSunDirection: { value: SUN_DIRECTION },
       uClump: { value: leafClump() },
-      uLight: hero ? crownColors.uHeroLight : crownColors.uLight,
-      uShade: hero ? crownColors.uHeroShade : crownColors.uShade,
+      uLight: { value: light },
+      uShade: { value: shade },
     },
   });
 
 // Cards scattered over the leaf surface, in the model's own frame.
-const buildCards = (leaves: BufferGeometry, local: Matrix4) => {
+const buildCards = (leaves: BufferGeometry, local: Matrix4, cards: number) => {
   const sampler = new MeshSurfaceSampler(new Mesh(leaves)).build();
   const points: Vector3[] = [];
   const point = new Vector3();
-  for (let index = 0; index < CARDS; index++) {
+  for (let index = 0; index < cards; index++) {
     sampler.sample(point);
     points.push(point.clone().applyMatrix4(local));
   }
@@ -281,7 +287,7 @@ const buildCards = (leaves: BufferGeometry, local: Matrix4) => {
 };
 
 interface TreeCrownProps {
-  model: string;
+  model: CrownModel;
   leaves: BufferGeometry;
   // The leaf mesh's transform within the model.
   local: Matrix4;
@@ -291,9 +297,13 @@ interface TreeCrownProps {
 
 const TreeCrown = ({ model, leaves, local, matrices }: TreeCrownProps) => {
   const meshRef = useRef<InstancedMesh>(null);
-  const geometry = useMemo(() => buildCards(leaves, local), [leaves, local]);
+  const cards = model.startsWith('Bush') ? BUSH_CARDS : TREE_CARDS;
+  const geometry = useMemo(
+    () => buildCards(leaves, local, cards),
+    [leaves, local, cards],
+  );
   const material = useMemo(
-    () => crownMaterial(HERO_MODELS.has(model)),
+    () => crownMaterial(crownColors[CROWN_TINTS[model]]),
     [model],
   );
   useLayoutEffect(

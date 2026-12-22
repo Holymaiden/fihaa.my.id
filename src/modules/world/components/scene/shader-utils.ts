@@ -2,6 +2,7 @@ import type {
   InstancedBufferGeometry,
   IUniform,
   ShaderMaterial,
+  Texture,
   Vector2,
   Vector3,
 } from 'three';
@@ -48,6 +49,15 @@ export const setInstanceCount = (
   count: number,
 ) => {
   geometry.instanceCount = count;
+};
+
+// Sets (or clears) a texture uniform.
+export const setTexture = (
+  material: ShaderMaterial,
+  name: string,
+  texture: Texture | null,
+) => {
+  material.uniforms[name].value = texture;
 };
 
 // Sets a vector uniform from plain numbers.

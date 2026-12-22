@@ -208,24 +208,6 @@
       "kit": "core"
     },
     {
-      "name": "Pine_1",
-      "pack": "quaternius-stylized-nature-megakit",
-      "src": "assets/raw/quaternius/stylized-nature-megakit/Pine_1.gltf",
-      "kit": "core"
-    },
-    {
-      "name": "Pine_2",
-      "pack": "quaternius-stylized-nature-megakit",
-      "src": "assets/raw/quaternius/stylized-nature-megakit/Pine_2.gltf",
-      "kit": "core"
-    },
-    {
-      "name": "Pine_3",
-      "pack": "quaternius-stylized-nature-megakit",
-      "src": "assets/raw/quaternius/stylized-nature-megakit/Pine_3.gltf",
-      "kit": "core"
-    },
-    {
       "name": "TwistedTree_1",
       "pack": "quaternius-stylized-nature-megakit",
       "src": "assets/raw/quaternius/stylized-nature-megakit/TwistedTree_1.gltf",

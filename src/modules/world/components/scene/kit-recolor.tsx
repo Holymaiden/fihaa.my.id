@@ -96,10 +96,14 @@ const KitRecolor = ({ palette }: KitRecolorProps) => {
         }
       }
     });
-    crownColors.uLight.value.set(palette.leaf);
-    crownColors.uShade.value.set(palette.leafShade);
-    crownColors.uHeroLight.value.set(palette.heroLeaf);
-    crownColors.uHeroShade.value.set(palette.heroLeafShade);
+    crownColors.leaf.light.set(palette.leaf);
+    crownColors.leaf.shade.set(palette.leafShade);
+    crownColors.hero.light.set(palette.heroLeaf);
+    crownColors.hero.shade.set(palette.heroLeafShade);
+    crownColors.goldBush.light.set(palette.goldBush);
+    crownColors.goldBush.shade.set(palette.goldBushShade);
+    crownColors.whiteBush.light.set(palette.whiteBush);
+    crownColors.whiteBush.shade.set(palette.whiteBushShade);
     // Needed with frameloop="demand".
     invalidate();
   }, [scene, palette, invalidate, barkMap, barkNormal]);

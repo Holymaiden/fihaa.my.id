@@ -127,9 +127,10 @@ const foamBall = new Object3D();
 // units like the main island).
 const PLANTS = (
   [
-    ['Pine_2', [-5, -3], 0.5],
+    ['CommonTree_1', [-5, -3], 0.34],
     ['CommonTree_3', [3, -6], 0.38],
-    ['Bush_Common', [-2, 6], 0.35],
+    ['Bush_Common', [-2, 7], 0.35],
+    ['Bush_Common_Flowers', [8, -5], 0.35],
   ] as const
 ).map(([model, [x, z], scale]) => ({
   model,

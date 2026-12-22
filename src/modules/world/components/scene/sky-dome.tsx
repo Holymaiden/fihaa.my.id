@@ -1,14 +1,16 @@
 'use client';
 
+import { useEnvironment } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useMemo, useRef } from 'react';
+import type { RefObject } from 'react';
+import { Suspense, useEffect, useMemo, useRef } from 'react';
 import type { ShaderMaterial } from 'three';
 import { BackSide, Color, Vector3 } from 'three';
 
 import { VISUAL } from '../../config/visual';
 import { useEffectsEnabled } from '../../hooks/use-effects-enabled';
 import type { WorldPalette } from '../../hooks/use-world-palette';
-import { setUniforms } from './shader-utils';
+import { setTexture, setUniforms } from './shader-utils';
 import { weatherMix } from './weather-mix';
 
 interface SkyDomeProps {
@@ -35,18 +37,26 @@ const fragmentShader = /* glsl */ `
   uniform float sunSize;
   uniform float glowStrength;
   uniform vec3 greyColor;
+  // How high up the sky reaches its top colour.
+  uniform float topReach;
   uniform float overcast;
   uniform float uTime;
   // Aurora strength (night, clear sky) and its two colours.
   uniform float aurora;
   uniform vec3 auroraLow;
   uniform vec3 auroraHigh;
+  // Photographed clouds (day): a sky panorama, how much of it shows, and
+  // the clouds' lit and shaded colours.
+  uniform sampler2D cloudMap;
+  uniform float cloudAmount;
+  uniform vec3 cloudLight;
+  uniform vec3 cloudShade;
   varying vec3 vDirection;
   void main() {
     vec3 direction = normalize(vDirection);
     float h = direction.y;
     vec3 color = h > 0.0
-      ? mix(horizonColor, topColor, smoothstep(0.0, 0.6, h))
+      ? mix(horizonColor, topColor, smoothstep(0.0, topReach, h))
       : mix(horizonColor, bottomColor, smoothstep(0.08, 0.6, -h));
     float mu = dot(direction, sunDirection);
     float facing = max(mu, 0.0);
@@ -54,6 +64,22 @@ const fragmentShader = /* glsl */ `
     // Haze: the sky pales into a bright band along the horizon, as the
     // light passes through more air there.
     color = mix(color, horizonColor * 1.08, exp(-abs(h) * 14.0) * 0.5);
+    // Only the clouds are taken from the panorama (they are grey where the
+    // sky is blue), painted in the palette. The square root pulls them down
+    // towards the horizon, where the camera looks, and brings the photo's
+    // sun to the height of ours; their headings already agree.
+    if (cloudAmount > 0.001 && h > 0.0) {
+      vec2 panorama = vec2(
+        atan(direction.z, direction.x) * 0.159155 + 0.5,
+        0.5 + 0.5 * sqrt(asin(clamp(h, 0.0, 1.0)) / 1.570796)
+      );
+      vec3 photo = texture2D(cloudMap, panorama).rgb;
+      float cover = smoothstep(0.62, 0.92, photo.r / max(photo.b, 1e-3))
+        * smoothstep(0.03, 0.2, h);
+      float light = photo.g / (photo.g + 0.35);
+      color = mix(color, mix(cloudShade, cloudLight, light),
+        cover * cloudAmount * clearSky);
+    }
     // Forward (Mie) scattering: a broad glow round the sun, stronger low in
     // the sky where the air is thicker.
     float g = 0.76;
@@ -89,7 +115,27 @@ const fragmentShader = /* glsl */ `
   }
 `;
 
-// Procedural gradient sky: no texture to download.
+// Lends the sky the clouds of the day HDRI, which already lights the scene
+// (world-atmosphere.tsx), so there is nothing extra to download.
+const DayClouds = ({
+  material,
+}: {
+  material: RefObject<ShaderMaterial | null>;
+}) => {
+  const panorama = useEnvironment({ files: VISUAL.environment.dayFile });
+  useEffect(() => {
+    const sky = material.current;
+    if (!sky) {
+      return;
+    }
+    setTexture(sky, 'cloudMap', panorama);
+    setUniforms(sky, { cloudAmount: VISUAL.sky.cloudAmount });
+    return () => setUniforms(sky, { cloudAmount: 0 });
+  }, [material, panorama]);
+  return null;
+};
+
+// Procedural gradient sky, with photographed clouds by day.
 const SkyDome = ({ palette }: SkyDomeProps) => {
   const materialRef = useRef<ShaderMaterial>(null);
   const night = palette.isNight;
@@ -118,11 +164,16 @@ const SkyDome = ({ palette }: SkyDomeProps) => {
       sunSize: { value: VISUAL.sky.sunSize },
       glowStrength: { value: 0.55 },
       greyColor: { value: new Color() },
+      topReach: { value: 0.6 },
       overcast: { value: 0 },
       uTime: { value: 0 },
       aurora: { value: 0 },
       auroraLow: { value: new Color() },
       auroraHigh: { value: new Color() },
+      cloudMap: { value: null },
+      cloudAmount: { value: 0 },
+      cloudLight: { value: new Color() },
+      cloudShade: { value: new Color() },
     }),
     [],
   );
@@ -139,24 +190,34 @@ const SkyDome = ({ palette }: SkyDomeProps) => {
       greyColor: palette.cloudShade,
       auroraLow: palette.auroraLow,
       auroraHigh: palette.auroraHigh,
+      topReach: palette.isNight ? 0.6 : 0.3,
+      cloudLight: palette.skyHorizon,
+      cloudShade: palette.cloudShade,
       sunSize: palette.isNight ? VISUAL.sky.moonSize : VISUAL.sky.sunSize,
       glowStrength: palette.isNight ? 0.25 : 0.55,
     });
   }, [palette]);
 
   return (
-    <mesh renderOrder={-1}>
-      <sphereGeometry args={[VISUAL.sky.radius, 48, 24]} />
-      <shaderMaterial
-        ref={materialRef}
-        side={BackSide}
-        depthWrite={false}
-        fog={false}
-        uniforms={uniforms}
-        vertexShader={vertexShader}
-        fragmentShader={fragmentShader}
-      />
-    </mesh>
+    <>
+      {!night && (
+        <Suspense fallback={null}>
+          <DayClouds material={materialRef} />
+        </Suspense>
+      )}
+      <mesh renderOrder={-1}>
+        <sphereGeometry args={[VISUAL.sky.radius, 48, 24]} />
+        <shaderMaterial
+          ref={materialRef}
+          side={BackSide}
+          depthWrite={false}
+          fog={false}
+          uniforms={uniforms}
+          vertexShader={vertexShader}
+          fragmentShader={fragmentShader}
+        />
+      </mesh>
+    </>
   );
 };
 

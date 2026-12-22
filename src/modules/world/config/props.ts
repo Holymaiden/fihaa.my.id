@@ -101,7 +101,6 @@ export const VAULT_PROPS: VaultPlacement[] = [
 // these bring each kind of plant to the island's scale.
 const NATURE_SCALE = {
   tree: 0.34,
-  pine: 0.45,
   bush: 0.55,
   fern: 0.13,
   flower: 0.22,
@@ -127,15 +126,31 @@ const nature = (
 // Scenery in the island frame, kept clear of the station spots. Drawn with
 // instancing.
 export const DECOR: CorePlacement[] = [
-  nature('Pine_1', 'pine', { at: [-5.4, 3.2], size: 1.1 }),
-  nature('Pine_2', 'pine', { at: [5.6, 3.6], size: 0.9, rotationY: 1.2 }),
-  nature('Pine_3', 'pine', { at: [-4, -6.6], rotationY: 2.1 }),
-  nature('Pine_1', 'pine', { at: [4.6, -6.8], size: 1.2, rotationY: 0.7 }),
-  nature('Pine_2', 'pine', { at: [-11.2, -2], size: 0.9, rotationY: 2.8 }),
-  nature('Pine_3', 'pine', { at: [9.8, 3.2], rotationY: 4 }),
-  nature('Pine_1', 'pine', { at: [-10.6, 4.4], size: 0.8, rotationY: 3.3 }),
-  nature('Pine_3', 'pine', { at: [-9.2, 6.4], size: 1.1, rotationY: 5.1 }),
-  nature('Pine_2', 'pine', { at: [1.2, -11.2], size: 1, rotationY: 0.4 }),
+  nature('CommonTree_3', 'tree', { at: [-5.4, 3.2], size: 1.1 }),
+  nature('CommonTree_1', 'tree', { at: [5.6, 3.6], size: 0.9, rotationY: 1.2 }),
+  nature('CommonTree_2', 'tree', { at: [-4, -6.6], rotationY: 2.1 }),
+  nature('CommonTree_4', 'tree', {
+    at: [4.6, -6.8],
+    size: 1.2,
+    rotationY: 0.7,
+  }),
+  nature('CommonTree_3', 'tree', {
+    at: [-11.2, -2],
+    size: 0.9,
+    rotationY: 2.8,
+  }),
+  nature('CommonTree_1', 'tree', { at: [9.8, 3.2], rotationY: 4 }),
+  nature('CommonTree_2', 'tree', {
+    at: [-10.6, 4.4],
+    size: 0.8,
+    rotationY: 3.3,
+  }),
+  nature('CommonTree_4', 'tree', {
+    at: [-9.2, 6.4],
+    size: 1.1,
+    rotationY: 5.1,
+  }),
+  nature('CommonTree_1', 'tree', { at: [1.2, -11.2], size: 1, rotationY: 0.4 }),
   nature('CommonTree_1', 'tree', { at: [-6.8, 7.2] }),
   nature('CommonTree_2', 'tree', { at: [7.2, -5], size: 1.1, rotationY: 1.9 }),
   nature('CommonTree_3', 'tree', { at: [-8, -8], size: 0.9, rotationY: 3.1 }),

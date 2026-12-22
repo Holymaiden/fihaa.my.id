@@ -24,9 +24,6 @@ export const CORE_MODELS = [
   'CommonTree_2',
   'CommonTree_3',
   'CommonTree_4',
-  'Pine_1',
-  'Pine_2',
-  'Pine_3',
   'TwistedTree_1',
   'Bush_Common',
   'Bush_Common_Flowers',
@@ -63,12 +60,6 @@ export type CoreKitGLTF = GLTF & {
     tree025_1: THREE.Mesh;
     tree026: THREE.Mesh;
     tree026_1: THREE.Mesh;
-    tree028: THREE.Mesh;
-    tree028_1: THREE.Mesh;
-    tree029: THREE.Mesh;
-    tree029_1: THREE.Mesh;
-    tree030: THREE.Mesh;
-    tree030_1: THREE.Mesh;
     tree038: THREE.Mesh;
     tree038_1: THREE.Mesh;
     Bush_Common_1: THREE.Mesh;
@@ -122,7 +113,6 @@ export type CoreKitGLTF = GLTF & {
     texture: THREE.MeshStandardMaterial;
     Bark_NormalTree: THREE.MeshStandardMaterial;
     Leaves_NormalTree: THREE.MeshStandardMaterial;
-    Leaves_Pine: THREE.MeshStandardMaterial;
     Bark_TwistedTree: THREE.MeshStandardMaterial;
     Leaves_TwistedTree: THREE.MeshStandardMaterial;
     Flowers: THREE.MeshStandardMaterial;

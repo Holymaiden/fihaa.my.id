@@ -30,7 +30,7 @@ export const VISUAL = {
   },
   // Image-based lighting from CC0 sky HDRIs (1k, Poly Haven).
   environment: {
-    dayFile: '/world/hdri/kloofendal_48d_partly_cloudy_puresky.hdr',
+    dayFile: '/world/hdri/kloofendal_38d_partly_cloudy_puresky.hdr',
     nightFile: '/world/hdri/qwantani_night_puresky.hdr',
     day: 0.7,
     night: 0.22,
@@ -44,6 +44,8 @@ export const VISUAL = {
     sunDirection: [0.8, 0.26, 0.54] as const,
     sunSize: 0.0016,
     moonSize: 0.0009,
+    // How much of the day panorama's clouds show (0..1).
+    cloudAmount: 0.85,
   },
   // Grass tufts: grid spacing (smaller = denser), blade size, brightness.
   grass: {

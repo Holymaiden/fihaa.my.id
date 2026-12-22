@@ -10,7 +10,7 @@ import type { ModelName } from '../../assets/use-kit';
 import { getModelNode, useKit } from '../../assets/use-kit';
 import type { Vec3 } from '../../config/island';
 import { addSway } from './foliage-sway';
-import TreeCrown, { isCrownLeaves } from './tree-crown';
+import TreeCrown, { isCrownLeaves, isCrownModel } from './tree-crown';
 
 export interface InstanceTransform {
   position: Vec3;
@@ -150,17 +150,18 @@ const InstancedModel = <K extends KitId>({
           castShadow={castShadow}
         />
       ))}
-      {parts
-        .filter((part) => part.crown)
-        .map((part, index) => (
-          <TreeCrown
-            key={`crown-${index}`}
-            model={model}
-            leaves={part.geometry}
-            local={part.local}
-            matrices={matrices}
-          />
-        ))}
+      {isCrownModel(model) &&
+        parts
+          .filter((part) => part.crown)
+          .map((part, index) => (
+            <TreeCrown
+              key={`crown-${index}`}
+              model={model}
+              leaves={part.geometry}
+              local={part.local}
+              matrices={matrices}
+            />
+          ))}
     </>
   );
 };

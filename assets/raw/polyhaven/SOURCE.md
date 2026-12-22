@@ -6,9 +6,9 @@
 
 | Berkas | Halaman | Pembuat |
 |---|---|---|
-| `kloofendal_48d_partly_cloudy_puresky.hdr` (siang) | https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky | Greg Zaal, Jarod Guest |
+| `kloofendal_48d_partly_cloudy_puresky.hdr` (siang lama, cadangan) | https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky | Greg Zaal, Jarod Guest |
 | `qwantani_night_puresky.hdr` (malam) | https://polyhaven.com/a/qwantani_night_puresky | Greg Zaal, Jarod Guest |
-| `kloofendal_38d_partly_cloudy_puresky.hdr` (langit berawan, mengikuti referensi; diunduh 2026-10-26) | https://polyhaven.com/a/kloofendal_38d_partly_cloudy_puresky | Greg Zaal, Jarod Guest |
+| `kloofendal_38d_partly_cloudy_puresky.hdr` (siang: IBL dan awan sky-dome; diunduh 2026-10-26) | https://polyhaven.com/a/kloofendal_38d_partly_cloudy_puresky | Greg Zaal, Jarod Guest |
 
 ## Tekstur tanah (2026-10-26)
 
