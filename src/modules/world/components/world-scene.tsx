@@ -32,6 +32,7 @@ import IslandStation from './scene/island-station';
 import IslandTerrain from './scene/island-terrain';
 import IslandWater from './scene/island-water';
 import KitRecolor from './scene/kit-recolor';
+import MeadowEmbers from './scene/meadow-embers';
 import MeadowGrass from './scene/meadow-grass';
 import MeadowLife from './scene/meadow-life';
 import Pampas from './scene/pampas';
@@ -153,6 +154,7 @@ const WorldScene = ({ content, onContextLost }: WorldSceneProps) => {
             <MeadowGrass palette={palette} density={quality.grassDensity} />
             <GroundCursor palette={palette} />
             <MeadowLife palette={palette} />
+            {palette.isNight && <MeadowEmbers palette={palette} />}
             <Pampas palette={palette} />
             {effects && <Wildlife palette={palette} />}
             <IslandWater palette={palette} />

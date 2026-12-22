@@ -9,6 +9,7 @@ import { getKitMaterial, getModelMesh, useKit } from '../../assets/use-kit';
 import { VISUAL } from '../../config/visual';
 import { useEffectsEnabled } from '../../hooks/use-effects-enabled';
 import type { WorldPalette } from '../../hooks/use-world-palette';
+import RisingParticles from './rising-particles';
 import { setUniforms } from './shader-utils';
 
 interface CampfireProps {
@@ -48,6 +49,14 @@ const fragmentShader = /* glsl */ `
     gl_FragColor = vec4(color * 1.6, shape);
   }
 `;
+
+// Sparks leap out of the flames, from a small ring round the middle.
+const SPARKS = Array.from({ length: 26 }, (_, index) => [
+  Math.cos(index * 2.4) * 0.14,
+  0.35,
+  Math.sin(index * 2.4) * 0.14,
+]).flat();
+const SPARK_SIZE = [0.07, 0.03] as const;
 
 // Stones, logs, a flickering flame and a warm light, by the travel journal.
 const Campfire = ({ palette }: CampfireProps) => {
@@ -127,6 +136,17 @@ const Campfire = ({ palette }: CampfireProps) => {
           <planeGeometry args={[0.8, 1]} />
         </mesh>
       ))}
+      <RisingParticles
+        origins={SPARKS}
+        seconds={2.2}
+        rise={2.1}
+        blow={0.9}
+        size={SPARK_SIZE}
+        waver={0.28}
+        color={palette.fireEdge}
+        opacity={1}
+        glow={4}
+      />
       <pointLight
         ref={lightRef}
         position={[0, 0.9, 0]}

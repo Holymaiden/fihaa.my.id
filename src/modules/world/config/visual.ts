@@ -111,6 +111,18 @@ export const VISUAL = {
     rain: { drops: 2600, narrowDrops: 1200, box: 36, speed: 26 },
   },
   campfire: { dayLight: 3, nightLight: 14, distance: 9 },
+  // Embers drifting over the night meadow (sizes in world units).
+  embers: {
+    count: 170,
+    seconds: 9,
+    rise: 3.2,
+    blow: 2.5,
+    size: [0.13, 0.07] as const,
+    glow: 3,
+  },
+  // Shadows of passing clouds: how dark, how big (smaller = bigger
+  // patches) and how fast they cross the island (units per second).
+  cloudShadows: { day: 1, night: 0.6, scale: 0.12, speed: 0.9 },
   light: {
     // Key (sun), rim (opposite, cool) and fill (sky), with IBL on top.
     day: { hemisphere: 0.3, sun: 3.6, rim: 0.5 },

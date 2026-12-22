@@ -51,6 +51,9 @@ export const GUILD_PROPS: CorePlacement[] = [
 // The campfire by the travel journal, in that station's frame.
 export const CAMPFIRE_SPOT: Vec3 = [1.7, 0, 1.9];
 
+// Mouth of the tavern's chimney, in the contact station's frame.
+export const CHIMNEY_TOP: Vec3 = [-2.05, 2.75, -1.47];
+
 export const STATION_PROPS: Record<SurfaceStationId, CorePlacement[]> = {
   projects: [
     hex('barrel', [1.9, 0, 0.6]),
