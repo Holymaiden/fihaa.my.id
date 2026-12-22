@@ -6,6 +6,7 @@ import type { GLTF } from 'three-stdlib';
 export const KIT_URLS = {
   core: '/world/models/core.glb',
   vault: '/world/models/vault.glb',
+  dragon: '/world/models/dragon.glb',
 } as const;
 
 export type KitId = keyof typeof KIT_URLS;
@@ -173,5 +174,26 @@ export type VaultKitGLTF = GLTF & {
   materials: {
     texture: THREE.MeshStandardMaterial;
     HalloweenBits: THREE.MeshStandardMaterial;
+  };
+};
+
+export const DRAGON_MODELS = ['dragon_european'] as const;
+
+export type DragonModelName = (typeof DRAGON_MODELS)[number];
+
+export type DragonKitGLTF = GLTF & {
+  nodes: {
+    Object_9: THREE.SkinnedMesh;
+    Object_179: THREE.SkinnedMesh;
+    Object_181: THREE.SkinnedMesh;
+    Object_183: THREE.SkinnedMesh;
+    Object_185: THREE.SkinnedMesh;
+    _rootJoint: THREE.Bone;
+  };
+  materials: {
+    Low_Poly_Bake: THREE.MeshStandardMaterial;
+    ['Material.002']: THREE.MeshStandardMaterial;
+    ['Material.003']: THREE.MeshStandardMaterial;
+    ['Material.001']: THREE.MeshStandardMaterial;
   };
 };

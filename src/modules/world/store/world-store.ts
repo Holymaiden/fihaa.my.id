@@ -4,6 +4,7 @@ import { create } from 'zustand';
 
 import type { WorldStationId } from '@/lib/content/types';
 
+import type { RoarSound } from '../audio/dragon-roar';
 import type { ViewpointId } from '../config/viewpoints';
 import { isStationViewpoint } from '../config/viewpoints';
 
@@ -43,6 +44,9 @@ interface WorldState {
   transition: WorldTransition | null;
   startTour: () => void;
   stopTour: () => void;
+  // The dragon's latest roar, as heard from the camera.
+  roar: RoarSound | null;
+  setRoar: (roar: RoarSound) => void;
   weather: Weather;
   // Weather changes by itself until the visitor picks one.
   autoWeather: boolean;
@@ -70,8 +74,6 @@ interface WorldState {
   // null = overview of the whole island.
   activeStation: WorldStationId | null;
   hoveredStation: WorldStationId | null;
-  // The vault's models load the first time someone heads there.
-  vaultRequested: boolean;
   // The full list for the active station (the card shows a summary).
   detailsOpen: boolean;
   openDetails: () => void;
@@ -103,6 +105,8 @@ export const useWorldStore = create<WorldState>((set) => ({
     set({ mode: 'tour', activeStation: null, detailsOpen: false }),
   stopTour: () =>
     set((state) => (state.mode === 'tour' ? { mode: 'island' } : {})),
+  roar: null,
+  setRoar: (roar) => set({ roar }),
   weather: 'clear',
   autoWeather: true,
   setWeather: (weather, auto = false) => set({ weather, autoWeather: auto }),
@@ -142,19 +146,13 @@ export const useWorldStore = create<WorldState>((set) => ({
       transition: { kind: 'exit', at: now() },
     }),
   goTo: (id) =>
-    set((state) =>
-      isStationViewpoint(id)
-        ? {
-            viewpoint: id,
-            activeStation: id,
-            detailsOpen: false,
-            vaultRequested: state.vaultRequested || id === 'secret',
-          }
-        : { viewpoint: id, activeStation: null, detailsOpen: false },
-    ),
+    set({
+      viewpoint: id,
+      activeStation: isStationViewpoint(id) ? id : null,
+      detailsOpen: false,
+    }),
   activeStation: null,
   hoveredStation: null,
-  vaultRequested: false,
   detailsOpen: false,
   openDetails: () => set({ detailsOpen: true }),
   closeDetails: () => set({ detailsOpen: false }),
@@ -168,12 +166,7 @@ export const useWorldStore = create<WorldState>((set) => ({
       // In explore mode opening a station walks to it.
       viewpoint: state.mode === 'explore' ? id : state.viewpoint,
       detailsOpen: false,
-      vaultRequested: state.vaultRequested || id === 'secret',
     })),
   closeStation: () => set({ activeStation: null, detailsOpen: false }),
-  setHoveredStation: (id) =>
-    set((state) => ({
-      hoveredStation: id,
-      vaultRequested: state.vaultRequested || id === 'secret',
-    })),
+  setHoveredStation: (id) => set({ hoveredStation: id }),
 }));

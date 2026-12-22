@@ -105,6 +105,16 @@ const ORIGIN = new Vector3(
 );
 const LIP_WORLD = ORIGIN.clone().add(LIP);
 
+// A spot on the islet's ground (its own unscaled units) in the island
+// frame, facing outwards.
+export const isletSpot = (x: number, z: number) => {
+  const offset = turned(x, islandHeight(x, z, ISLET_STREAM), z);
+  return {
+    position: offset.clone().add(ORIGIN),
+    yaw: Math.atan2(offset.x, offset.z),
+  };
+};
+
 // Foam where the fall lands: a row of round white balls across the foot of
 // the sheet, with a few more spilling out in front. Each one churns
 // (swells and shrinks) on its own beat.

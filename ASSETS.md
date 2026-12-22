@@ -2,7 +2,7 @@
 
 > **Keputusan baru 2026-10-26: gaya *stylized-realistic*** (acuan teknik: jordan-breton.com, hanya teknik — repo itu *All rights reserved*, tidak ada file yang dipakai). Menggantikan gaya *low-poly flat color* di bawah. Anggaran naik ke **≤ 25 MB** setelah kompresi.
 > - Lisensi yang diterima: **CC0** dan **CC-BY** (atribusi wajib: judul, pembuat, tautan sumber, lisensi — tampil di panel kredit lewat `content/world-assets.json`). Tetap **DITOLAK**: CC-BY-NC, *Editorial*, dan "Royalty Free" yang melarang redistribusi (berkas GLB di web bisa diunduh siapa pun).
-> - Sumber utama: Poly Haven (tekstur, HDRI, batu), ambientCG (tekstur), Quaternius Stylized Nature MegaKit (pohon/semak); Sketchfab CC-BY khusus bangunan utama, dari sesedikit mungkin pembuat agar gaya konsisten.
+> - Sumber utama: Poly Haven (tekstur, HDRI, batu), ambientCG (tekstur), Quaternius Stylized Nature MegaKit (pohon/semak); Sketchfab CC-BY khusus bangunan utama dan naga, dari sesedikit mungkin pembuat agar gaya konsisten.
 > - Baris "Tidak dipilih (gaya)" / "Tidak diperlukan" di bawah yang ditolak karena tekstur PBR atau HDRI kini **boleh dipertimbangkan ulang**.
 > - Pipeline (`yarn world:assets`): tekstur dikompres ke WebP ≤ 2k; model berat bisa diberi `"simplify": <0..1>` di `content/world-assets.json`.
 
@@ -40,13 +40,14 @@ Aturan file ini:
 | Tidak dipilih | Kenney Starter Kit 3D Platformer / Basic Scene (Mini Arena) | https://github.com/KenneyNL/Starter-Kit-3D-Platformer · https://github.com/KenneyNL/Starter-Kit-Basic-Scene | Platformer: MIT (repo) · Mini Arena: CC0 | MIT: wajib menyertakan pemberitahuan hak cipta | GLB | Dirender dan dibandingkan: platform kuning-hitam bergaya game platformer, batu Mini Arena berwarna salem pastel; keduanya tidak menyatu dengan KayKit. |
 | Tidak dipilih | KayKit Restaurant Bits 1.0 | https://github.com/KayKit-Game-Assets/KayKit-Restaurant-Bits-1.0 | CC0 1.0 | Tidak wajib | glTF | Diperiksa, tidak diunduh: isinya dapur modern (kulkas, burger, kompor) yang tidak cocok dengan tema guild. |
 
-## Bangunan Sketchfab (CC BY 4.0, 2026-10-26)
+## Model Sketchfab (CC BY 4.0, 2026-10-26)
 
 | Model | Pembuat | Lisensi | Atribusi | Status |
 |---|---|---|---|---|
 | "Fantastic castle" | lepkarepka | CC BY 4.0 | **Wajib** (panel kredit) | Dipakai: kastil utama, menggantikan `building_castle_blue` |
 | "3 medieval towers" | KattyLi | CC BY 4.0 | **Wajib** | Dipakai: dua menara, menggantikan `building_tower_A_blue` |
 | "The Drunk Troll" Tavern | mrrobot | CC BY 4.0 | **Wajib** | Dipakai: tavern Contact, menggantikan `building_tavern_blue` |
+| "European Dragon" | Regina Cachoa (Nonexistent 101) | CC BY 4.0 | **Wajib** | Dipakai (2026-12-22): naga penjaga hidden vault, warna diubah menjadi merah |
 
 Detail sumber dan perubahan: `assets/raw/sketchfab/SOURCE.md`.
 

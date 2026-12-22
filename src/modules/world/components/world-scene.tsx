@@ -19,6 +19,7 @@ import CloudSea from './scene/cloud-sea';
 import CrystalHunt from './scene/crystal-hunt';
 import DistantIslands from './scene/distant-islands';
 import DistantRange from './scene/distant-range';
+import Dragon from './scene/dragon';
 import ExploreCamera from './scene/explore-camera';
 import FloatingCard from './scene/floating-card';
 import FloatingIslet from './scene/floating-islet';
@@ -64,6 +65,7 @@ import {
 
 // The entrance waits for every model, the hidden vault's included.
 preloadKit('vault');
+preloadKit('dragon');
 
 interface WorldSceneProps {
   content: WorldContent;
@@ -78,6 +80,7 @@ const WorldScene = ({ content, onContextLost }: WorldSceneProps) => {
   };
   const palette = useWorldPalette();
   const closeStation = useWorldStore((state) => state.closeStation);
+  const ready = useWorldStore((state) => state.ready);
   // Read once; the scene is client only, so window is available.
   const [showStats] = useState(isStatsEnabled);
   const [debugCamera] = useState(isDebugCameraEnabled);
@@ -165,6 +168,7 @@ const WorldScene = ({ content, onContextLost }: WorldSceneProps) => {
               />
             ))}
             {hasVault && <VaultLedge palette={palette} />}
+            {hasVault && <Dragon />}
             <CrystalHunt palette={palette} />
             <StationLabels stations={stations} />
             <FloatingCard content={content} />
@@ -173,7 +177,7 @@ const WorldScene = ({ content, onContextLost }: WorldSceneProps) => {
               scenicNames={content.copy.scenicPlaces}
             />
           </IslandRig>
-          <SceneWarmup />
+          {!ready && <SceneWarmup />}
         </Suspense>
         <CameraDirector />
         <ExploreCamera />

@@ -3,6 +3,10 @@
 // loop, a harp-like voice picks notes over it, and wind, rain, birds or
 // crickets sit underneath. No three.js and no React here.
 
+import type { RoarSound } from './dragon-roar';
+import { playRoar } from './dragon-roar';
+import { noiseBuffer } from './noise';
+
 export interface AmbientMood {
   night: boolean;
   rain: number;
@@ -24,23 +28,6 @@ const MELODY = [74, 76, 78, 81, 83, 86, 88, 90, 93];
 const BEAT = 60 / 66;
 const BEATS_PER_CHORD = 8;
 const LOOKAHEAD = 1.2;
-
-const noiseBuffer = (context: AudioContext, seconds: number) => {
-  const buffer = context.createBuffer(
-    1,
-    context.sampleRate * seconds,
-    context.sampleRate,
-  );
-  const data = buffer.getChannelData(0);
-  // Brownish noise: softer than white, closer to wind and rain.
-  let last = 0;
-  for (let index = 0; index < data.length; index++) {
-    const white = Math.random() * 2 - 1;
-    last = (last + 0.04 * white) / 1.04;
-    data[index] = last * 3.5;
-  }
-  return buffer;
-};
 
 // A long, dark hall built from decaying noise.
 const reverbImpulse = (context: AudioContext) => {
@@ -178,6 +165,13 @@ export class AmbientEngine {
     [81, 86, 90, 93].forEach((note, index) =>
       this.harp(midiToHz(note), now + index * 0.09),
     );
+  }
+
+  roar(sound: RoarSound) {
+    const { context, master, reverb } = this;
+    if (context?.state === 'running' && master && reverb) {
+      playRoar(context, [master, reverb], sound);
+    }
   }
 
   setMood(mood: AmbientMood) {

@@ -7,6 +7,8 @@ import { BufferAttribute } from 'three';
 import type {
   CoreKitGLTF,
   CoreModelName,
+  DragonKitGLTF,
+  DragonModelName,
   KitId,
   VaultKitGLTF,
   VaultModelName,
@@ -16,6 +18,7 @@ import { KIT_URLS } from './kits.generated';
 interface KitMap {
   core: { gltf: CoreKitGLTF; model: CoreModelName };
   vault: { gltf: VaultKitGLTF; model: VaultModelName };
+  dragon: { gltf: DragonKitGLTF; model: DragonModelName };
 }
 
 export type ModelName<K extends KitId> = KitMap[K]['model'];

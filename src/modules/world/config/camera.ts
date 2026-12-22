@@ -34,9 +34,10 @@ export const PROFILE_VIEW: CameraView = {
   target: [0, 5, 0],
 };
 
-// Just under the rim, looking down a little at the vault ledge.
+// Just under the rim, looking down a little at the vault ledge, far enough
+// back to fit the dragon beside the card.
 export const VAULT_VIEW: CameraView = {
-  position: [0, VAULT.height + 4, VAULT.distance + 11],
+  position: [0, VAULT.height + 4.6, VAULT.distance + 16],
   target: [0, VAULT.height + 2.2, VAULT.distance],
 };
 
