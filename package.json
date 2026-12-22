@@ -74,7 +74,7 @@
     "prettier": "^3.9.10",
     "sharp": "0.35.6",
     "tailwindcss": "^4.2.2",
-    "typescript": "^6.0.2"
+    "typescript": "^6.0.3"
   },
   "resolutions": {
     "sharp": "0.35.6"
