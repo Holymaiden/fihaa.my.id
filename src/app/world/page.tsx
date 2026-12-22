@@ -46,10 +46,13 @@ const WorldPage = async () => {
       {/* Always visible, also when WebGL fails. */}
       <WorldSwitchLink
         to="2d"
-        className={`${PILL_BUTTON} absolute left-4 top-4 z-30`}
+        className={`${PILL_BUTTON} absolute left-4 top-4 z-40 min-h-10`}
       >
         <LuMonitor aria-hidden />
-        {content.copy.switchTo2d}
+        {/* Icon only on phones, where the controls need the row. */}
+        <span className="sr-only sm:not-sr-only">
+          {content.copy.switchTo2d}
+        </span>
       </WorldSwitchLink>
       <WorldCanvas content={content} />
     </main>

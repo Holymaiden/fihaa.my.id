@@ -111,7 +111,9 @@ const WorldHud = ({ content, sceneShown }: WorldHudProps) => {
     <>
       <WorldVeil />
       {sceneShown && <WorldEntrance content={content} />}
-      <WorldControls content={content} sceneShown={sceneShown} />
+      {(entered || !sceneShown) && (
+        <WorldControls content={content} sceneShown={sceneShown} />
+      )}
       {toast && (
         <p
           role="status"
@@ -131,7 +133,8 @@ const WorldHud = ({ content, sceneShown }: WorldHudProps) => {
         <WorldDetails station={station} content={content} />
       )}
 
-      {/* The entrance screen comes first; the dock after. */}
+      {/* The entrance screen comes first; controls and
+          dock after. */}
       {(entered || !sceneShown) && (
         <WorldDock
           content={content}

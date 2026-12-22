@@ -17,6 +17,8 @@ import type { Mesh } from 'three';
 import { VISUAL } from '../../config/visual';
 import type { WorldPalette } from '../../hooks/use-world-palette';
 import { useWorldStore } from '../../store/world-store';
+import CloudShadows from './cloud-shadows';
+import OutlineInk from './outline-ink';
 import RainLens from './rain-lens';
 import TemporalAA from './temporal-aa';
 import VolumetricClouds from './volumetric-clouds';
@@ -34,10 +36,11 @@ const { post } = VISUAL;
 
 // The finishing pass, in the order a film camera would see it:
 // - in linear HDR: ambient occlusion, raymarched clouds, temporal AA
-//   (which also smooths the AO and cloud noise), raindrops on the lens,
+//   (which also smooths the AO and cloud noise), shadows of passing
+//   clouds, raindrops on the lens,
 //   god rays from the sun and bloom;
-// - then Khronos PBR Neutral tone mapping (keeps the palette's hues),
-//   vignette, grain and a touch of saturation.
+// - then ACES Filmic tone mapping (filmic contrast and highlight
+//   roll-off), vignette, grain and an optional saturation tweak.
 // 'low' keeps the cheap part and uses SMAA instead of TAA.
 // No brightness/contrast pass: it pushes shadows below zero, and the soft
 // light grain then turns them into NaN (black patches).
@@ -70,7 +73,10 @@ const WorldPost = ({ palette, quality, sun }: WorldPostProps) => {
         <></>
       )}
       {high ? <VolumetricClouds palette={palette} /> : <></>}
+      {/* Before the anti-aliasing, which then smooths the lines too. */}
+      <OutlineInk palette={palette} />
       {high ? <TemporalAA /> : <></>}
+      <CloudShadows palette={palette} />
       <RainLens />
       {rays ? (
         <GodRays
@@ -91,7 +97,7 @@ const WorldPost = ({ palette, quality, sun }: WorldPostProps) => {
         luminanceThreshold={post.bloom.threshold}
         luminanceSmoothing={0.25}
       />
-      <ToneMapping mode={ToneMappingMode.NEUTRAL} />
+      <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
       <Vignette
         offset={post.vignette.offset}
         darkness={post.vignette.darkness}

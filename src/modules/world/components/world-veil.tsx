@@ -12,11 +12,9 @@ const { transition: moves } = VISUAL;
 // How the mist washes over the screen for each move: opacity keyframes,
 // when they land (0..1) and how long it all takes.
 const VEILS: Record<
-  WorldTransition['kind'],
+  Exclude<WorldTransition['kind'], 'intro'>,
   { opacity: number[]; times: number[]; duration: number }
 > = {
-  // Coming out of the clouds: starts thick, clears as the island nears.
-  intro: { opacity: [0.85, 0.6, 0], times: [0, 0.3, 1], duration: 2.6 },
   // Diving in: mist thickens at the fastest point, then we land in clear air.
   enter: {
     opacity: [0, 0, 0.8, 0],
@@ -33,7 +31,8 @@ const VEILS: Record<
 const WorldVeil = () => {
   const transition = useWorldStore((state) => state.transition);
   const effects = useEffectsEnabled();
-  if (!effects || !transition) {
+  // The intro has its own reveal (see outline-ink.tsx).
+  if (!effects || !transition || transition.kind === 'intro') {
     return null;
   }
   const veil = VEILS[transition.kind];

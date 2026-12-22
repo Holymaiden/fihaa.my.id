@@ -1,7 +1,6 @@
 'use client';
 
 import type { ThreeEvent } from '@react-three/fiber';
-import { Suspense } from 'react';
 
 import { VAULT, vaultAnchor } from '../../config/island';
 import type { WorldPalette } from '../../hooks/use-world-palette';
@@ -18,7 +17,6 @@ const LEDGE_THICKNESS = 0.6;
 
 // A rock shelf on the underside of the island holding the hidden vault.
 const VaultLedge = ({ palette }: VaultLedgeProps) => {
-  const vaultRequested = useWorldStore((state) => state.vaultRequested);
   const openStation = useWorldStore((state) => state.openStation);
 
   const handleClick = (event: ThreeEvent<MouseEvent>) => {
@@ -54,11 +52,7 @@ const VaultLedge = ({ palette }: VaultLedgeProps) => {
         <meshStandardMaterial color={palette.rockDeep} roughness={1} />
       </mesh>
       <VaultMood palette={palette} />
-      {vaultRequested && (
-        <Suspense fallback={null}>
-          <VaultProps />
-        </Suspense>
-      )}
+      <VaultProps />
     </group>
   );
 };

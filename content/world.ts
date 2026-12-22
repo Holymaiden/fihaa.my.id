@@ -80,7 +80,7 @@ export const WORLD_COPY: WorldCopy = {
   credits: 'Credits',
   creditsIntro:
     'The 3D models come from these free asset packs. Thank you to their authors.',
-  creditsModels: 'models used',
+  creditsModels: 'assets used',
   close: 'Close',
   effectsOn: 'Effects: on',
   effectsOff: 'Effects: off',
@@ -100,8 +100,10 @@ export const WORLD_COPY: WorldCopy = {
   exploreHint:
     'Drag to look around · click a glowing ring to walk there · scroll out for the island',
   scenicPlaces: { waterfall: 'Waterfall', meadow: 'Meadow' },
-  entranceKicker: 'Welcome to my world',
   enterWorld: 'Enter the world',
+  start: 'Start',
+  preparingScene: 'Preparing the scene',
+  sceneReady: 'The world is ready to enter',
   entranceSound: 'Best with sound on',
   enterSilently: 'Enter without sound',
   toggleDayNight: 'Switch between day and night',

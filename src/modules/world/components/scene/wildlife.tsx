@@ -20,35 +20,43 @@ interface WildlifeProps {
   palette: WorldPalette;
 }
 
-// Two wings per creature: x < 0 is the left wing, x > 0 the right one. The
+// Wings are flat triangles: x < 0 on the left, x > 0 on the right. The
 // shader flaps them by lifting the outer edge.
-const buildWings = (span: number, length: number) => {
-  const positions = [
-    // left wing
-    0,
-    0,
-    length * 0.5,
-    -span,
-    0,
-    0,
-    0,
-    0,
-    -length * 0.5,
-    // right wing
-    0,
-    0,
-    length * 0.5,
-    0,
-    0,
-    -length * 0.5,
-    span,
-    0,
-    0,
-  ];
-  const geometry = new InstancedBufferGeometry();
-  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
-  return geometry;
-};
+const birdWings = (span: number, length: number) => [
+  // left wing
+  0,
+  0,
+  length * 0.5,
+  -span,
+  0,
+  0,
+  0,
+  0,
+  -length * 0.5,
+  // right wing
+  0,
+  0,
+  length * 0.5,
+  0,
+  0,
+  -length * 0.5,
+  span,
+  0,
+  0,
+];
+
+// Butterflies have a broad forewing and a smaller hindwing on each side.
+const butterflyWings = (span: number, length: number) =>
+  [-1, 1].flatMap((side) => [
+    // forewing
+    ...[0, 0, length * 0.15],
+    ...[side * span, 0, length],
+    ...[side * span * 0.85, 0, length * 0.05],
+    // hindwing
+    ...[0, 0, length * 0.1],
+    ...[side * span * 0.8, 0, 0],
+    ...[side * span * 0.45, 0, -length * 0.75],
+  ]);
 
 // aPath: radius, height, speed, phase. aStyle: flap speed, wobble, colour.
 const vertexShader = /* glsl */ `
@@ -137,7 +145,7 @@ const BIRDS: Flock = {
 };
 
 const BUTTERFLIES: Flock = {
-  count: 16,
+  count: 34,
   center: (index) => {
     const angle = random(index + 4) * Math.PI * 2;
     const distance = 5.5 + random(index + 5) * 6;
@@ -154,8 +162,9 @@ const BUTTERFLIES: Flock = {
   style: (index) => [16 + random(index + 7) * 6, 0.5, index % 2],
 };
 
-const buildFlock = (flock: Flock, wings: [number, number]) => {
-  const geometry = buildWings(...wings);
+const buildFlock = (flock: Flock, wings: number[]) => {
+  const geometry = new InstancedBufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute(wings, 3));
   const centers: number[] = [];
   const paths: number[] = [];
   const styles: number[] = [];
@@ -201,8 +210,8 @@ const makeMaterial = (flutter: number) =>
 const Wildlife = ({ palette }: WildlifeProps) => {
   const geometries = useMemo(
     () => ({
-      birds: buildFlock(BIRDS, [0.55, 0.35]),
-      butterflies: buildFlock(BUTTERFLIES, [0.16, 0.2]),
+      birds: buildFlock(BIRDS, birdWings(0.55, 0.35)),
+      butterflies: buildFlock(BUTTERFLIES, butterflyWings(0.2, 0.17)),
     }),
     [],
   );
@@ -224,8 +233,8 @@ const Wildlife = ({ palette }: WildlifeProps) => {
       uColorB: palette.rockDeep,
     });
     setUniforms(materials.butterflies, {
-      uColorA: palette.flowerB,
-      uColorB: palette.flowerA,
+      uColorA: palette.fireEdge,
+      uColorB: palette.flowerB,
     });
   }, [materials, palette]);
 

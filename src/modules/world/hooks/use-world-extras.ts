@@ -27,6 +27,7 @@ export const useAmbientSound = () => {
   const weather = useWorldStore((state) => state.weather);
   const crystals = useWorldStore((state) => state.crystals.length);
   const transition = useWorldStore((state) => state.transition);
+  const roar = useWorldStore((state) => state.roar);
   const engine = useRef<AmbientEngine | null>(null);
   const lastCrystals = useRef(crystals);
   const restored = useRef(false);
@@ -85,6 +86,12 @@ export const useAmbientSound = () => {
       engine.current.whoosh(transition.kind);
     }
   }, [transition]);
+
+  useEffect(() => {
+    if (roar) {
+      engine.current?.roar(roar);
+    }
+  }, [roar]);
 
   useEffect(() => {
     const update = () =>

@@ -7,6 +7,7 @@ import type { Mesh } from 'three';
 
 import type { WorldContent } from '@/lib/content/types';
 
+import { preloadKit } from '../assets/use-kit';
 import type { SurfaceStationId } from '../config/island';
 import { VISUAL } from '../config/visual';
 import { useEffectsEnabled } from '../hooks/use-effects-enabled';
@@ -17,8 +18,11 @@ import CameraDirector from './scene/camera-director';
 import CloudSea from './scene/cloud-sea';
 import CrystalHunt from './scene/crystal-hunt';
 import DistantIslands from './scene/distant-islands';
+import DistantRange from './scene/distant-range';
+import Dragon from './scene/dragon';
 import ExploreCamera from './scene/explore-camera';
 import FloatingCard from './scene/floating-card';
+import FloatingIslet from './scene/floating-islet';
 import FovDirector from './scene/fov-director';
 import GroundCursor from './scene/ground-cursor';
 import GuildHall from './scene/guild-hall';
@@ -28,12 +32,16 @@ import IslandStation from './scene/island-station';
 import IslandTerrain from './scene/island-terrain';
 import IslandWater from './scene/island-water';
 import KitRecolor from './scene/kit-recolor';
+import MeadowEmbers from './scene/meadow-embers';
 import MeadowGrass from './scene/meadow-grass';
 import MeadowLife from './scene/meadow-life';
+import Pampas from './scene/pampas';
 import { endedDragJustNow } from './scene/pointer';
 import Rain from './scene/rain';
 import { LensRainClock } from './scene/rain-lens';
+import SceneWarmup from './scene/scene-warmup';
 import ShadowUpdater from './scene/shadow-updater';
+import SoundProbe from './scene/sound-probe';
 import type { StationCounts } from './scene/station-extras';
 import StationLabels from './scene/station-labels';
 import SunDisc from './scene/sun-disc';
@@ -50,10 +58,16 @@ import WorldClouds from './scene/world-clouds';
 import WorldPost from './scene/world-post';
 import WorldProgress from './world-progress';
 import {
+  isDebugCameraEnabled,
   isStatsEnabled,
+  WorldDebugCamera,
   WorldStatsOverlay,
   WorldStatsProbe,
 } from './world-stats';
+
+// The entrance waits for every model, the hidden vault's included.
+preloadKit('vault');
+preloadKit('dragon');
 
 interface WorldSceneProps {
   content: WorldContent;
@@ -68,8 +82,10 @@ const WorldScene = ({ content, onContextLost }: WorldSceneProps) => {
   };
   const palette = useWorldPalette();
   const closeStation = useWorldStore((state) => state.closeStation);
+  const ready = useWorldStore((state) => state.ready);
   // Read once; the scene is client only, so window is available.
   const [showStats] = useState(isStatsEnabled);
+  const [debugCamera] = useState(isDebugCameraEnabled);
   const effects = useEffectsEnabled();
   const quality = useSceneQuality();
   // The sun mesh, once mounted, is the god rays' light source.
@@ -126,19 +142,23 @@ const WorldScene = ({ content, onContextLost }: WorldSceneProps) => {
         <CloudSea palette={palette} />
         {!palette.isNight && <SunDisc palette={palette} ref={setSun} />}
         <DistantIslands palette={palette} />
+        <DistantRange palette={palette} />
         {palette.isNight && (
           <Stars radius={200} depth={50} count={2500} factor={5} fade />
         )}
         <Suspense fallback={null}>
           <KitRecolor palette={palette} />
-          <WorldClouds />
+          <WorldClouds palette={palette} />
           <IslandRig>
-            <IslandTerrain palette={palette} />
+            <IslandTerrain palette={palette} lite={quality.liteTerrain} />
             <MeadowGrass palette={palette} density={quality.grassDensity} />
             <GroundCursor palette={palette} />
             <MeadowLife palette={palette} />
+            {palette.isNight && <MeadowEmbers palette={palette} />}
+            <Pampas palette={palette} />
             {effects && <Wildlife palette={palette} />}
             <IslandWater palette={palette} />
+            <FloatingIslet palette={palette} />
             <WaterBanks palette={palette} />
             <GuildHall />
             <IslandDecor />
@@ -151,6 +171,7 @@ const WorldScene = ({ content, onContextLost }: WorldSceneProps) => {
               />
             ))}
             {hasVault && <VaultLedge palette={palette} />}
+            {hasVault && <Dragon />}
             <CrystalHunt palette={palette} />
             <StationLabels stations={stations} />
             <FloatingCard content={content} />
@@ -159,6 +180,7 @@ const WorldScene = ({ content, onContextLost }: WorldSceneProps) => {
               scenicNames={content.copy.scenicPlaces}
             />
           </IslandRig>
+          {!ready && <SceneWarmup />}
         </Suspense>
         <CameraDirector />
         <ExploreCamera />
@@ -171,10 +193,12 @@ const WorldScene = ({ content, onContextLost }: WorldSceneProps) => {
         />
         <WeatherDirector palette={palette} />
         <WindClock />
+        <SoundProbe />
         <TrailMap />
         <LensRainClock />
         {effects && <Rain palette={palette} narrow={quality.narrow} />}
         {showStats && <WorldStatsProbe />}
+        {debugCamera && <WorldDebugCamera />}
       </Canvas>
       <WorldProgress label={content.copy.loadingAssets} />
       {showStats && <WorldStatsOverlay />}

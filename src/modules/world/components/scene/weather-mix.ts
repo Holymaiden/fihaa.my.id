@@ -6,4 +6,7 @@ export const weatherMix = {
   mist: 0,
   // Grey sky and dimmer sun; rain and mist both bring clouds.
   overcast: 0,
+  // Gusts: the wind's strength now, swelling and dying down around 1.
+  // Written by WindClock; the plants bend and the wind sounds with it.
+  gust: 1,
 };

@@ -3,13 +3,23 @@
 import { useProgress } from '@react-three/drei';
 import { useEffect } from 'react';
 
+import { useWorldStore } from '../store/world-store';
+
 interface WorldProgressProps {
   label: string;
 }
 
-// Shown over the canvas while models are loading.
+// Passes the loader's progress on to the entrance screen (which lives
+// outside the three.js bundle), and shows a small notice for anything that
+// loads after the visitor is in.
 const WorldProgress = ({ label }: WorldProgressProps) => {
   const { active, progress, loaded } = useProgress();
+  const entered = useWorldStore((state) => state.entered);
+  const setLoadProgress = useWorldStore((state) => state.setLoadProgress);
+
+  useEffect(() => {
+    setLoadProgress(progress);
+  }, [progress, setLoadProgress]);
 
   // Performance mark for load-time measurements (see 14-rilis.md).
   useEffect(() => {
@@ -18,7 +28,7 @@ const WorldProgress = ({ label }: WorldProgressProps) => {
     }
   }, [active, loaded]);
 
-  if (!active) {
+  if (!active || !entered) {
     return null;
   }
 
