@@ -17,6 +17,7 @@ import type { Mesh } from 'three';
 import { VISUAL } from '../../config/visual';
 import type { WorldPalette } from '../../hooks/use-world-palette';
 import { useWorldStore } from '../../store/world-store';
+import OutlineInk from './outline-ink';
 import RainLens from './rain-lens';
 import TemporalAA from './temporal-aa';
 import VolumetricClouds from './volumetric-clouds';
@@ -70,6 +71,8 @@ const WorldPost = ({ palette, quality, sun }: WorldPostProps) => {
         <></>
       )}
       {high ? <VolumetricClouds palette={palette} /> : <></>}
+      {/* Before the anti-aliasing, which then smooths the lines too. */}
+      <OutlineInk palette={palette} />
       {high ? <TemporalAA /> : <></>}
       <RainLens />
       {rays ? (

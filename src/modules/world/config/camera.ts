@@ -9,11 +9,11 @@ export interface CameraView {
   target: Vec3;
 }
 
-// Before the visitor enters: far out over the cloud sea, the island small
-// and hazy in the distance.
+// Before the visitor enters: among the trees, the hero tree in front, the
+// floating islet and its fall behind it and the castle to the side.
 export const INTRO_VIEW: CameraView = {
-  position: [-18, -14, 118],
-  target: [0, 2, 0],
+  position: [13.5, 4.2, -5.8],
+  target: [6.5, 5.2, 3],
 };
 
 export const OVERVIEW: CameraView = {
@@ -42,7 +42,11 @@ export const VAULT_VIEW: CameraView = {
 
 // Narrow (portrait) screens see less, so the camera backs off: a lot for
 // the whole island, less for close-ups.
-export const NARROW_ZOOM = { overview: 2.05, closeUp: 1.6 } as const;
+export const NARROW_ZOOM = {
+  overview: 2.05,
+  closeUp: 1.6,
+  intro: 1.9,
+} as const;
 // Same breakpoint as Tailwind's md, where the panel moves to the side.
 export const NARROW_MAX_WIDTH = 768;
 

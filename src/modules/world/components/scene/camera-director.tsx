@@ -55,7 +55,7 @@ const CameraDirector = () => {
 
   const view = useMemo(() => {
     if (!entered) {
-      return INTRO_VIEW;
+      return isNarrow ? zoomView(INTRO_VIEW, NARROW_ZOOM.intro) : INTRO_VIEW;
     }
     let shot: CameraView =
       activeStation === 'secret'

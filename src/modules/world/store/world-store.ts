@@ -14,7 +14,7 @@ export type WorldMode = 'island' | 'explore' | 'tour';
 
 export type Weather = 'clear' | 'rain' | 'mist';
 
-// A cinematic move between views: 'intro' flies in from the clouds after
+// A cinematic move between views: 'intro' rises from the meadow after
 // the visitor enters, 'enter' dives onto the island, 'exit' rises back
 // out. `at` is performance.now() when it started.
 export interface WorldTransition {
@@ -29,6 +29,17 @@ interface WorldState {
   // also what lets the browser start the music).
   entered: boolean;
   enterWorld: () => void;
+  // Percent of files loaded so far. Only climbs: the loader's own number
+  // drops whenever it finds more files to fetch.
+  loadProgress: number;
+  setLoadProgress: (progress: number) => void;
+  // True once everything is loaded and drawn once: the entrance opens.
+  ready: boolean;
+  setReady: () => void;
+  // Whether the scene is drawn as outlines behind the entrance (not when
+  // post-processing is off).
+  outlined: boolean;
+  setOutlined: (outlined: boolean) => void;
   transition: WorldTransition | null;
   startTour: () => void;
   stopTour: () => void;
@@ -80,6 +91,13 @@ export const useWorldStore = create<WorldState>((set) => ({
   entered: false,
   enterWorld: () =>
     set({ entered: true, transition: { kind: 'intro', at: now() } }),
+  loadProgress: 0,
+  setLoadProgress: (progress) =>
+    set((state) => ({ loadProgress: Math.max(state.loadProgress, progress) })),
+  ready: false,
+  setReady: () => set({ ready: true }),
+  outlined: false,
+  setOutlined: (outlined) => set({ outlined }),
   transition: null,
   startTour: () =>
     set({ mode: 'tour', activeStation: null, detailsOpen: false }),

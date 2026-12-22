@@ -7,6 +7,7 @@ import type { Mesh } from 'three';
 
 import type { WorldContent } from '@/lib/content/types';
 
+import { preloadKit } from '../assets/use-kit';
 import type { SurfaceStationId } from '../config/island';
 import { VISUAL } from '../config/visual';
 import { useEffectsEnabled } from '../hooks/use-effects-enabled';
@@ -36,6 +37,7 @@ import Pampas from './scene/pampas';
 import { endedDragJustNow } from './scene/pointer';
 import Rain from './scene/rain';
 import { LensRainClock } from './scene/rain-lens';
+import SceneWarmup from './scene/scene-warmup';
 import ShadowUpdater from './scene/shadow-updater';
 import type { StationCounts } from './scene/station-extras';
 import StationLabels from './scene/station-labels';
@@ -59,6 +61,9 @@ import {
   WorldStatsOverlay,
   WorldStatsProbe,
 } from './world-stats';
+
+// The entrance waits for every model, the hidden vault's included.
+preloadKit('vault');
 
 interface WorldSceneProps {
   content: WorldContent;
@@ -168,6 +173,7 @@ const WorldScene = ({ content, onContextLost }: WorldSceneProps) => {
               scenicNames={content.copy.scenicPlaces}
             />
           </IslandRig>
+          <SceneWarmup />
         </Suspense>
         <CameraDirector />
         <ExploreCamera />

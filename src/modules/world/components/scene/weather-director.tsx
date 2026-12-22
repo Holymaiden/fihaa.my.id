@@ -59,9 +59,11 @@ const WeatherDirector = ({ palette }: WeatherDirectorProps) => {
   const weather = useWorldStore((state) => state.weather);
   const autoWeather = useWorldStore((state) => state.autoWeather);
   const setWeather = useWorldStore((state) => state.setWeather);
+  // Rain would draw over the entrance's outlines, so it stays clear there.
+  const entered = useWorldStore((state) => state.entered);
 
   useEffect(() => {
-    if (!autoWeather) {
+    if (!autoWeather || !entered) {
       return;
     }
     const timer = window.setTimeout(() => {
@@ -73,7 +75,7 @@ const WeatherDirector = ({ palette }: WeatherDirectorProps) => {
       setWeather(next, true);
     }, randomDuration() * 1000);
     return () => window.clearTimeout(timer);
-  }, [weather, autoWeather, setWeather]);
+  }, [weather, autoWeather, entered, setWeather]);
 
   useFrame((state, delta) => {
     const goal = GOALS[weather];

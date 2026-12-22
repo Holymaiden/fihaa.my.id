@@ -6,6 +6,8 @@ import { forwardRef, useEffect, useMemo, useRef } from 'react';
 import type { Object3D } from 'three';
 import { Uniform, Vector3 } from 'three';
 
+import { VISUAL } from '../../config/visual';
+import { useWorldStore } from '../../store/world-store';
 import { weatherMix } from './weather-mix';
 
 // Water on the camera lens: beads that slide down the glass, bend the
@@ -147,8 +149,16 @@ const LensRainClock = () => {
     const rainGoal = weatherMix.rain > 0.3 ? weatherMix.rain : 0;
     lensWater.rain += (rainGoal - lensWater.rain) * Math.min(delta * 0.5, 1);
 
+    // The entrance shot passes close to the falls; keep the lens dry there,
+    // or drops would draw over the outlines (see outline-ink.tsx).
+    const { entered, transition } = useWorldStore.getState();
+    const entering =
+      !entered ||
+      (transition?.kind === 'intro' &&
+        performance.now() - transition.at <
+          VISUAL.post.outline.revealSeconds * 1000);
     let soak = 0;
-    for (const source of waterfallSources) {
+    for (const source of entering ? [] : waterfallSources) {
       source.top.getWorldPosition(top);
       // Closest point on the (roughly vertical) fall to the camera.
       nearest.copy(top);

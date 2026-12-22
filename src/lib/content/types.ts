@@ -64,8 +64,10 @@ export interface WorldCopy {
   exploreHint: string;
   scenicPlaces: Record<'waterfall' | 'meadow', string>;
   // Entrance screen.
-  entranceKicker: string;
   enterWorld: string;
+  start: string;
+  preparingScene: string;
+  sceneReady: string;
   entranceSound: string;
   enterSilently: string;
   toggleDayNight: string;

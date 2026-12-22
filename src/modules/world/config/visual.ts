@@ -10,6 +10,9 @@ export const VISUAL = {
     multisampling: 4,
     ao: { radius: 1.8, intensity: 2.2, falloff: 1.2 },
     dof: { focus: 9, range: 14, bokeh: 2.2 },
+    // The entrance's ink outlines (see outline-ink.tsx): distances over
+    // which lines fade out, and how long the colours take to spread.
+    outline: { fade: [45, 130], revealSeconds: 2.2 },
     // Only things brighter than white bloom (sun, fire, crystals), so the
     // bright sky doesn't haze the whole frame.
     bloom: { day: 0.55, night: 0.8, threshold: 1.05 },
