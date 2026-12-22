@@ -9,7 +9,7 @@ import { isletSpot } from './floating-islet';
 // What the dragon does on the floating islet: looks about, strolls along the
 // rim, rears up beating its wings, roars, and takes off from there.
 
-export const REST_SECONDS = 16.8;
+export const REST_SECONDS = 18.2;
 const STROLL = [3.5, 9.5] as const;
 const REAR = 12.8;
 // Share of the flying clip once it has reared up.

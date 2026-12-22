@@ -159,9 +159,15 @@ export class FolkMusic {
 
     // A few notes left out and slightly late, as fingers do.
     const [tone, lift] = PICKING[beat];
-    if (beat === 0 || Math.random() > (night ? 0.35 : 0.12)) {
+    // The lute steps back while the flute is singing.
+    const rests = night || melody ? 0.4 : 0.15;
+    if (beat === 0 || Math.random() > rests) {
       const late = Math.random() * 0.018;
-      this.pluck(chord[tone] + lift, time + late, beat === 0 ? 0.2 : 0.13);
+      this.pluck(
+        chord[tone] + lift,
+        time + late,
+        (beat === 0 ? 0.075 : 0.045) * (melody ? 0.75 : 1),
+      );
     }
 
     if (melody && !night && beat % 3 === 0) {
@@ -173,7 +179,7 @@ export class FolkMusic {
       if (start === beat && note !== null) {
         this.flute(note, time, {
           length: steps * STEP_SECONDS,
-          level: night ? 0.04 : 0.055,
+          level: night ? 0.055 : 0.08,
         });
       }
       start += steps;

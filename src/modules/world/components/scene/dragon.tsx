@@ -10,14 +10,7 @@ import type {
   Mesh,
   Object3D,
 } from 'three';
-import {
-  AnimationMixer,
-  Euler,
-  MathUtils,
-  Matrix4,
-  Quaternion,
-  Vector3,
-} from 'three';
+import { AnimationMixer, MathUtils, Vector3 } from 'three';
 
 import { useKit } from '../../assets/use-kit';
 import type { RoarSound } from '../../audio/dragon-roar';
@@ -58,6 +51,8 @@ const WATCH = 45;
 // Blending between sitting and flying, and turning to face the right way.
 const LIFT_SECONDS = 0.9;
 const TURN_SECONDS = 2.6;
+// It comes in facing its perch, and turns about slowly while hovering.
+const LANDING_TURN_SECONDS = 3.8;
 const RAMP_SECONDS = 4;
 const SHADOW_EVERY = 6;
 
@@ -82,14 +77,8 @@ const NEXT: Record<Stage, Stage> = {
 const FLIGHTS = buildFlights(TOUCHDOWN, DEPARTURE);
 
 const UP = new Vector3(0, 1, 0);
-const ORIGIN = new Vector3();
 const heading = new Vector3();
 const later = new Vector3();
-const matrix = new Matrix4();
-const facing = new Quaternion();
-const settled = new Quaternion();
-const bank = new Quaternion();
-const euler = new Euler();
 
 const settle = (group: Group, perch: Perch) => {
   group.position.copy(perch.position);
@@ -139,14 +128,23 @@ const fly = (group: Group, { flight, from, to }: Leg, seconds: number) => {
 
   curve.getTangentAt(share, heading);
   // It climbs and dives with a flatter back than the path itself.
-  heading.y *= 0.6;
-  facing.setFromRotationMatrix(matrix.lookAt(heading, ORIGIN, UP));
-  facing.multiply(bank.setFromEuler(euler.set(0, 0, lean)));
-
+  const pitch = -Math.asin(heading.y) * 0.6;
   const start = seconds < total / 2;
-  const edge = start ? seconds : total - seconds;
-  settled.setFromAxisAngle(UP, (start ? from : to).yaw);
-  group.quaternion.copy(settled).slerp(facing, ramp(edge, TURN_SECONDS));
+  const settled = start
+    ? ramp(seconds, TURN_SECONDS)
+    : ramp(total - seconds, LANDING_TURN_SECONDS);
+  // How far the perch faces from the path's end. Worked out there, not from
+  // where it is now: near half a turn, the shorter way round could change
+  // sides midway and make it jump.
+  curve.getTangentAt(start ? 0 : 1, later);
+  const away = (start ? from : to).yaw - Math.atan2(later.x, later.z);
+  const about = Math.atan2(Math.sin(away), Math.cos(away));
+  group.rotation.set(
+    pitch * settled,
+    Math.atan2(heading.x, heading.z) + about * (1 - settled),
+    lean * settled,
+    'YXZ',
+  );
 };
 
 // How loud the roar is from where the camera stands, and from which side.

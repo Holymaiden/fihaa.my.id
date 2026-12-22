@@ -69,18 +69,21 @@ export const buildFlights = (
       at(LAIR_ANGLE + 0.95, 26, 4),
       at(LAIR_ANGLE + 1.6, 21, 10.5),
       ...round,
-      at(isletAngle - 0.15, reach + 7, top.y + 3.2),
-      at(isletAngle, reach + 2.5, top.y + 1.4),
+      at(isletAngle - 0.3, reach + 6.8, top.y + 3.4),
+      at(isletAngle - 0.06, reach + 4, top.y + 2),
       top,
     ]),
     back: toFlight([
       leave,
       leave.clone().add(at(departure.yaw, 3.5, 1.5)),
-      at(isletAngle + 0.7, 19, top.y + 4),
-      at(isletAngle + 1.5, 23, top.y + 2),
-      at(LAIR_ANGLE - 0.8, 26, 3),
-      at(LAIR_ANGLE - 0.25, 23, VAULT.height + 3),
-      at(LAIR_ANGLE - 0.05, 17, VAULT.height + 1),
+      // On the way it is already facing: past the front of the castle, then
+      // one wide, banked turn round the rim and down under it.
+      at(LAIR_ANGLE + 1.5, 9.5, top.y + 3.4),
+      at(LAIR_ANGLE + 1.15, 17.5, top.y + 3.9),
+      at(LAIR_ANGLE + 0.8, 24.5, top.y + 1.2),
+      at(LAIR_ANGLE + 0.42, 27.5, 2.5),
+      at(LAIR_ANGLE + 0.12, 24.5, VAULT.height + 4),
+      at(LAIR_ANGLE - 0.02, 18, VAULT.height + 1.3),
       LAIR.position,
     ]),
   };

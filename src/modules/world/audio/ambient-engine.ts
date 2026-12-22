@@ -4,7 +4,7 @@
 // underneath. No three.js and no React here.
 
 import type { RoarSound } from './dragon-roar';
-import { playRoar } from './dragon-roar';
+import { playRoar, roarBuffer } from './dragon-roar';
 import { FolkMusic, STEP_SECONDS } from './folk-music';
 import { noiseBuffer } from './noise';
 import type { HeardSource } from './soundscape';
@@ -52,6 +52,7 @@ export class AmbientEngine {
   private falls: { rumble: NoiseLoop; hiss: NoiseLoop } | null = null;
   private stream: NoiseLoop | null = null;
   private fire: NoiseLoop | null = null;
+  private roarSound: AudioBuffer | null = null;
   private timer = 0;
   private nextStep = 0;
   private step = 0;
@@ -85,6 +86,7 @@ export class AmbientEngine {
     music.connect(reverb);
     this.music = music;
     this.song = new FolkMusic(context, music);
+    this.roarSound = roarBuffer(context);
 
     this.wind = this.loopNoise({
       type: 'bandpass',
@@ -184,9 +186,9 @@ export class AmbientEngine {
   }
 
   roar(sound: RoarSound) {
-    const { context, master, reverb } = this;
-    if (context?.state === 'running' && master && reverb) {
-      playRoar(context, [master, reverb], sound);
+    const { context, master, reverb, roarSound } = this;
+    if (context?.state === 'running' && master && reverb && roarSound) {
+      playRoar(roarSound, [master, reverb], sound);
     }
   }
 
